@@ -62,9 +62,9 @@ export default function HomeHero({ resources }: HomeHeroProps) {
             id="hero-heading"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 text-5xl sm:text-6xl md:text-7xl lg:text-8xl
-                       font-extrabold tracking-tight leading-[1.02] text-white mb-6"
+            transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] xl:text-[6rem]
+                       font-black tracking-tight leading-[1.05] text-white mb-7"
           >
             Everything you need{" "}
             <br className="hidden sm:block" />
@@ -75,9 +75,9 @@ export default function HomeHero({ resources }: HomeHeroProps) {
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 text-base sm:text-lg text-slate-400
-                       leading-relaxed mb-10 font-normal max-w-xl mx-auto"
+            transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 text-lg sm:text-xl text-slate-400
+                       leading-relaxed mb-12 font-normal max-w-2xl mx-auto"
           >
             Discover verified Notes, PYQs, Lab Manuals, and Study Material —
             organised by programme and curated by the student community.
@@ -87,27 +87,29 @@ export default function HomeHero({ resources }: HomeHeroProps) {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex flex-wrap items-center justify-center gap-3 mb-12"
+            transition={{ duration: 0.6, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 flex flex-wrap items-center justify-center gap-4 mb-14"
           >
             <Link
               href="/resources"
-              className="inline-flex items-center gap-2 h-12 px-8
-                         bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600
-                         hover:opacity-90 text-white font-bold text-sm rounded-full
-                         shadow-lg shadow-indigo-500/25 border border-indigo-400/20
-                         transition-all duration-200 hover:scale-[1.02]"
+              className="group inline-flex items-center gap-2 h-12 px-8
+                         bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600
+                         hover:shadow-2xl hover:shadow-indigo-500/30 text-white font-bold text-sm rounded-full
+                         shadow-xl shadow-indigo-500/25 border border-indigo-400/30
+                         transition-all duration-300 hover:scale-[1.03] relative overflow-hidden"
             >
-              <Search className="h-4 w-4" />
-              Explore Resources
+              <span className="absolute inset-0 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></span>
+              <Search className="h-4 w-4 relative z-10" />
+              <span className="relative z-10">Explore Resources</span>
             </Link>
             <Link
               href="/upload"
-              className="inline-flex items-center gap-2 h-12 px-8
-                         glass border border-white/[0.08] text-white font-bold text-sm rounded-full
-                         hover:bg-[#161B2E] transition-all duration-200 hover:scale-[1.02]"
+              className="group inline-flex items-center gap-2 h-12 px-8
+                         glass border border-white/[0.1] text-white font-bold text-sm rounded-full
+                         hover:bg-[#161B2E] hover:border-indigo-500/30
+                         transition-all duration-300 hover:scale-[1.03]"
             >
-              <Upload className="h-4 w-4 text-indigo-400" />
+              <Upload className="h-4 w-4 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
               Upload Resource
             </Link>
           </motion.div>
@@ -116,7 +118,7 @@ export default function HomeHero({ resources }: HomeHeroProps) {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.6, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 w-full"
           >
             <HomeClient resources={resources} />

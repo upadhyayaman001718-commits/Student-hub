@@ -87,20 +87,22 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           STATS STRIP
       ══════════════════════════════════════════════ */}
-      <section aria-label="Platform statistics" className="border-y border-white/[0.06] py-12 md:py-16">
+      <section aria-label="Platform statistics" className="border-y border-white/[0.06] py-16 md:py-20">
         <Container>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {stats.map((stat, idx) => (
               <div
                 key={stat.subtitle}
-                className="glass-light rounded-2xl px-6 py-6 text-center
-                           hover:border-indigo-500/20 transition-colors duration-200"
+                className="glass-light rounded-2xl px-6 py-7 text-center
+                           hover:border-indigo-500/25 transition-all duration-300
+                           hover:bg-[#111525]/80 group"
               >
-                <span className="label-mono text-indigo-500 block mb-2">0{idx + 1}</span>
-                <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                <span className="label-mono text-indigo-400/70 block mb-3">0{idx + 1}</span>
+                <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-white
+                               group-hover:text-gradient-vivid transition-all duration-300">
                   {stat.title}
                 </h3>
-                <p className="mt-1.5 label-mono text-slate-500">{stat.subtitle}</p>
+                <p className="mt-2 label-mono text-slate-500">{stat.subtitle}</p>
               </div>
             ))}
           </div>
@@ -110,55 +112,57 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           RESOURCE TYPES
       ══════════════════════════════════════════════ */}
-      <section aria-labelledby="discovery-heading" className="py-20 md:py-28 border-b border-white/[0.06]">
+      <section aria-labelledby="discovery-heading" className="py-24 md:py-32 border-b border-white/[0.06]">
         <Container>
           {/* Section header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
             <div>
-              <p className="section-label mb-3">
+              <p className="section-label mb-4">
                 <span className="text-slate-600">[01]</span>
                 Discovery
               </p>
               <h2 id="discovery-heading"
-                  className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                  className="text-4xl sm:text-5xl font-black text-white tracking-tight">
                 Resource Types
               </h2>
             </div>
-            <p className="text-slate-500 text-sm max-w-xs leading-relaxed">
+            <p className="text-slate-400 text-base max-w-md leading-relaxed">
               Find exactly what you need for exams, assignments, and lab work.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {discoveryCategories.map((cat) => {
               const Icon = cat.icon;
               const c = colorMap[cat.color as ColorKey];
               return (
-                <Link key={cat.title} href={cat.href} className="group block">
+                <Link key={cat.title} href={cat.href} className="group block fade-up-stagger">
                   <div className={`glass-light rounded-2xl p-6 h-full border ${c.border}
-                                  card-hover flex flex-col justify-between`}>
-                    <div>
+                                  card-hover flex flex-col justify-between relative overflow-hidden`}>
+                    <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none ${c.bg}`} />
+                    <div className="relative z-10">
                       <div className="flex items-center justify-between mb-5">
                         <span className="label-mono text-slate-600">{cat.num}</span>
-                        <div className={`h-10 w-10 rounded-xl ${c.bg} border ${c.border}
+                        <div className={`h-11 w-11 rounded-xl ${c.bg} border ${c.border}
                                          flex items-center justify-center ${c.icon}
-                                         group-hover:scale-110 transition-transform duration-200`}>
-                          <Icon className="h-4.5 w-4.5" />
+                                         group-hover:scale-110 group-hover:rotate-3
+                                         transition-all duration-300 shadow-lg`}>
+                          <Icon className="h-5 w-5" />
                         </div>
                       </div>
                       <h3 className={`text-base font-bold text-white tracking-tight mb-2
-                                      group-hover:${c.text} transition-colors duration-200`}>
+                                      group-hover:${c.text} transition-colors duration-300`}>
                         {cat.title}
                       </h3>
-                      <p className="text-xs text-slate-500 leading-relaxed">{cat.desc}</p>
+                      <p className="text-xs text-slate-400 leading-relaxed">{cat.desc}</p>
                     </div>
 
                     <div className="mt-5 pt-4 border-t border-white/[0.06]
-                                    flex items-center justify-between">
-                      <span className="label-mono text-slate-500">{cat.count} files</span>
-                      <ArrowUpRight className={`h-3.5 w-3.5 ${c.icon}
-                                                group-hover:translate-x-0.5 group-hover:-translate-y-0.5
-                                                transition-transform duration-200`} />
+                                    flex items-center justify-between relative z-10">
+                      <span className="label-mono text-slate-500 group-hover:text-slate-300 transition-colors duration-300">{cat.count} files</span>
+                      <ArrowUpRight className={`h-4 w-4 ${c.icon}
+                                                group-hover:translate-x-1 group-hover:-translate-y-1
+                                                transition-transform duration-300`} />
                     </div>
                   </div>
                 </Link>
@@ -171,19 +175,19 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           POPULAR COURSES
       ══════════════════════════════════════════════ */}
-      <section aria-labelledby="programs-heading" className="py-20 md:py-28 border-b border-white/[0.06]">
+      <section aria-labelledby="programs-heading" className="py-24 md:py-32 border-b border-white/[0.06]">
         <Container>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
             <div>
-              <p className="section-label mb-3">
+              <p className="section-label mb-4">
                 <span className="text-slate-600">[02]</span>
                 Featured Catalog
               </p>
               <h2 id="programs-heading"
-                  className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                  className="text-4xl sm:text-5xl font-black text-white tracking-tight">
                 Popular Courses
               </h2>
-              <p className="mt-2 text-slate-500 text-sm max-w-md leading-relaxed">
+              <p className="mt-3 text-slate-400 text-base max-w-xl leading-relaxed">
                 Direct access to the most-searched academic programmes.
               </p>
             </div>
@@ -198,7 +202,7 @@ export default async function Home() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {programs.map((program) => (
               <ProgramCard key={program.course} {...program} />
             ))}
@@ -238,7 +242,7 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           UPLOAD CTA
       ══════════════════════════════════════════════ */}
-      <section className="py-20 md:py-28 border-b border-white/[0.06]">
+      <section className="py-24 md:py-32 border-b border-white/[0.06]">
         <Container>
           <UploadResourceSection />
         </Container>
@@ -247,7 +251,7 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           RESOURCE DISCOVERY
       ══════════════════════════════════════════════ */}
-      <section className="py-20 md:py-28 border-b border-white/[0.06]">
+      <section className="py-24 md:py-32 border-b border-white/[0.06]">
         <Container>
           <RecentlyUploadedSection resources={resources} />
         </Container>
@@ -256,17 +260,17 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════
           RECENTLY OPENED
       ══════════════════════════════════════════════ */}
-      <section aria-labelledby="recent-heading" className="py-20 md:py-24">
+      <section aria-labelledby="recent-heading" className="py-24 md:py-28">
         <Container>
-          <p className="section-label mb-3">
+          <p className="section-label mb-4">
             <span className="text-slate-600">[04]</span>
             Personal Workspace
           </p>
           <h2 id="recent-heading"
-              className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
+              className="text-4xl sm:text-5xl font-black text-white tracking-tight mb-3">
             Recently Opened
           </h2>
-          <p className="text-slate-500 text-sm mb-8 max-w-md">
+          <p className="text-slate-400 text-base mb-12 max-w-xl">
             Quick access to documents you reviewed recently.
           </p>
 

@@ -46,35 +46,40 @@ export default function ResourceCard({ resource }: ResourceCardProps) {
 
   return (
     <Link href={`/resources/${resource.id}`} className="block group">
-      <div className="glass-light rounded-2xl p-4 card-hover h-full
-                      flex flex-col justify-between">
+      <div className="glass-light rounded-2xl p-5 card-hover h-full
+                      flex flex-col justify-between relative overflow-hidden">
+
+        {/* Subtle gradient overlay on hover */}
+        <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none
+                        bg-gradient-to-br ${cfg.iconWrap.replace('/10', '/5')}`} />
 
         {/* ── Header ── */}
-        <div className="space-y-3">
+        <div className="space-y-3 relative z-10">
           <div className="flex items-start gap-3">
             {/* Icon */}
-            <div className={`shrink-0 h-9 w-9 rounded-xl border ${cfg.iconWrap}
+            <div className={`shrink-0 h-10 w-10 rounded-xl border ${cfg.iconWrap}
                              flex items-center justify-center
-                             group-hover:scale-105 transition-transform duration-200`}>
-              <Icon className="h-4 w-4" />
+                             group-hover:scale-110 group-hover:rotate-3
+                             transition-all duration-300 shadow-lg`}>
+              <Icon className="h-4.5 w-4.5" />
             </div>
 
             {/* Title + subject */}
             <div className="flex-1 min-w-0">
               <h3 className="text-sm font-bold text-white leading-snug
                               line-clamp-2 group-hover:text-indigo-300
-                              transition-colors duration-200">
+                              transition-colors duration-300">
                 {resource.title}
               </h3>
               {resource.subject && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                <p className="text-xs text-slate-500 mt-1 truncate">
                   {resource.subject}
                 </p>
               )}
             </div>
 
             {/* Badge */}
-            <Badge className={`shrink-0 label-mono px-2 py-0.5 border ${cfg.badge} shadow-none`}>
+            <Badge className={`shrink-0 label-mono px-2.5 py-1 border ${cfg.badge} shadow-none text-[9px]`}>
               {cfg.label}
             </Badge>
           </div>
@@ -125,11 +130,11 @@ export default function ResourceCard({ resource }: ResourceCardProps) {
         </div>
 
         {/* ── CTA ── */}
-        <div className="mt-4 flex items-center justify-between pt-3 border-t border-white/[0.05]">
+        <div className="mt-4 flex items-center justify-between pt-3 border-t border-white/[0.05] relative z-10">
           <span className="text-xs text-slate-500 label-mono">PDF Document</span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold
-                            text-indigo-400 group-hover:translate-x-0.5
-                            transition-transform duration-200">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold
+                            text-indigo-400 group-hover:translate-x-1
+                            transition-transform duration-300">
             View
             <ArrowRight className="h-3 w-3" />
           </span>
