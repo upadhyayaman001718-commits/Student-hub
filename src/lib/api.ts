@@ -68,35 +68,35 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
 };
 
 export const getResources = async () => {
-  const response = await fetch(`${API_URL}/resources`);
+  const response = await fetch(`${API_URL}/api/resources`);
   return handleResponse<{ success: boolean; data: Resource[] }>(response);
 };
 
 export const getMyResources = async () => {
   const headers = getAuthHeaders();
-  const response = await fetch(`${API_URL}/resources/my`, {
+  const response = await fetch(`${API_URL}/api/resources/my`, {
     headers,
   });
   return handleResponse<{ success: boolean; data: Resource[] }>(response);
 };
 
 export const getResourceById = async (id: string | number) => {
-  const response = await fetch(`${API_URL}/resources/${id}`);
+  const response = await fetch(`${API_URL}/api/resources/${id}`);
   return handleResponse<{ success: boolean; data: Resource }>(response);
 };
 
 export const getResourceFileUrl = async (id: string | number) => {
-  const response = await fetch(`${API_URL}/resources/${id}/file`);
+  const response = await fetch(`${API_URL}/api/resources/${id}/file`);
   return handleResponse<{ success: boolean; data: { url: string } }>(response);
 };
 
 export const getResourceDownloadUrl = async (id: string | number) => {
-  const response = await fetch(`${API_URL}/resources/${id}/download`);
+  const response = await fetch(`${API_URL}/api/resources/${id}/download`);
   return handleResponse<{ success: boolean; data: { url: string } }>(response);
 };
 
 export const loginUser = async (email: string, password: string): Promise<LoginResponse> => {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  const response = await fetch(`${API_URL}/api/auth/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -114,7 +114,7 @@ export interface RegisterResponse {
 }
 
 export const registerUser = async (name: string, email: string, password: string): Promise<RegisterResponse> => {
-  const response = await fetch(`${API_URL}/auth/register`, {
+  const response = await fetch(`${API_URL}/api/auth/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -127,7 +127,7 @@ export const registerUser = async (name: string, email: string, password: string
 
 export const uploadResource = async (formData: FormData) => {
   const headers = getAuthHeaders();
-  const response = await fetch(`${API_URL}/resources/upload`, {
+  const response = await fetch(`${API_URL}/api/resources/upload`, {
     method: "POST",
     headers,
     body: formData,
@@ -141,7 +141,7 @@ export const updateResource = async (id: string | number, data: UpdateResourceIn
     ...getAuthHeaders(),
     "Content-Type": "application/json",
   };
-  const response = await fetch(`${API_URL}/resources/${id}`, {
+  const response = await fetch(`${API_URL}/api/resources/${id}`, {
     method: "PATCH",
     headers,
     body: JSON.stringify(data),
