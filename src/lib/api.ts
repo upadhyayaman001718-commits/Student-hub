@@ -152,7 +152,7 @@ export const updateResource = async (id: string | number, data: UpdateResourceIn
 
 export const deleteResource = async (id: string | number) => {
   const headers = getAuthHeaders();
-  const response = await fetch(`${API_URL}/resources/${id}`, {
+  const response = await fetch(`${API_URL}/api/resources/${id}`, {
     method: "DELETE",
     headers,
   });
