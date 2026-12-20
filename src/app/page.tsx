@@ -17,11 +17,18 @@ import stats from "@/features/browse/data/stats";
 import { programs } from "@/shared/data/programs";
 import HomeHero from "@/shared/components/home/HomeHero";
 import RecentlyUploadedSection from "@/shared/components/home/RecentlyUploadedSection";
-import { getResources } from "@/lib/api";
+import { getResources, Resource } from "@/lib/api";
+
 
 export default async function Home() {
-  const response = await getResources();
-  const resources = response.data;
+  let resources: Resource[] = [];
+
+  try {
+    const response = await getResources();
+    resources = response?.data || [];
+  } catch (error) {
+    console.error("Failed to fetch resources for homepage:", error);
+  }
 
   const discoveryCategories = [
     {
