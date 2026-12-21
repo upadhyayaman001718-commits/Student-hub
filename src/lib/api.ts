@@ -2,7 +2,7 @@ import { Resource } from "@/shared/data/resources";
 
 export type { Resource };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+export const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not configured");
@@ -38,7 +38,7 @@ export const getAuthToken = (): string | null => {
   return localStorage.getItem(TOKEN_KEY);
 };
 
-const getAuthHeaders = (): Record<string, string> => {
+export const getAuthHeaders = (): Record<string, string> => {
   const token = getAuthToken();
   if (!token) {
     throw new Error("Authentication required. Please log in.");
@@ -48,7 +48,7 @@ const getAuthHeaders = (): Record<string, string> => {
   };
 };
 
-const handleResponse = async <T>(response: Response): Promise<T> => {
+export const handleResponse = async <T>(response: Response): Promise<T> => {
   if (response.status === 401) {
     if (typeof window !== "undefined") {
       localStorage.removeItem(TOKEN_KEY);

@@ -6,6 +6,67 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MODERATOR
+  STUDENT
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(STUDENT)
+  createdAt    DateTime   @default(now())
+  resources    Resource[]
+}
+
+model Program {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  courses   Course[]
+}
+
+model Course {
+  id        Int        @id @default(autoincrement())
+  name      String
+  slug      String     @unique
+  programId Int
+  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  semesters Semester[]
+}
+
+model Semester {
+  id        Int       @id @default(autoincrement())
+  number    Int
+  courseId  Int
+  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  isActive  Boolean   @default(true)
+  subjects  Subject[]
+
+  @@unique([courseId, number])
+}
+
+model Subject {
+  id         Int      @id @default(autoincrement())
+  name       String
+  code       String?
+  semesterId Int
+  semester   Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  isActive   Boolean  @default(true)
+
+  @@unique([semesterId, name])
+}
+
 model Resource {
   id           Int     @id @default(autoincrement())
   title        String
@@ -19,13 +80,4 @@ model Resource {
   fileType     String?
   userId       Int
   user         User    @relation(fields: [userId], references: [id])
-}
-
-model User {
-  id           Int        @id @default(autoincrement())
-  name         String
-  email        String     @unique
-  passwordHash String
-  createdAt    DateTime   @default(now())
-  resources    Resource[]
 }

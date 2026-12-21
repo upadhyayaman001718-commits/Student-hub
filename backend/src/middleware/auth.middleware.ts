@@ -5,6 +5,7 @@ import { config } from "../config/env.config";
 export interface JwtUserPayload {
   userId: string | number;
   email: string;
+  role?: string;
 }
 
 declare global {
