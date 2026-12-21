@@ -1,35 +1,37 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tracking-wide transition-colors focus:outline-none focus:ring-2 focus:ring-[#B15F2C]/30 focus:ring-offset-2",
+  "inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium tracking-tight transition-colors whitespace-nowrap",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-[#0A0A0A] text-white shadow-2xs",
-        accent:
-          "border-transparent bg-[#B15F2C] text-white shadow-2xs",
+          "border-white/10 bg-[#131828] text-slate-200",
+        primary:
+          "border-indigo-500/25 bg-indigo-500/12 text-indigo-300",
         secondary:
-          "border-[#E2E0DB] bg-[#E7E5E0] text-[#0A0A0A] hover:bg-[#DEDBD4]",
+          "border-white/8 bg-white/[0.04] text-slate-300",
+        emerald:
+          "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+        cyan:
+          "border-cyan-500/25 bg-cyan-500/10 text-cyan-300",
+        amber:
+          "border-amber-500/25 bg-amber-500/10 text-amber-300",
+        violet:
+          "border-violet-500/25 bg-violet-500/12 text-violet-300",
         destructive:
-          "border-transparent bg-rose-500 text-white",
-        outline: "text-[#0A0A0A] border-[#E2E0DB] bg-white hover:bg-[#F1F0EE]",
-        sky: "border-sky-200 bg-sky-50 text-sky-800",
-        navy: "border-[#B15F2C]/20 bg-[#B15F2C]/10 text-[#B15F2C]",
-        violet: "border-purple-200 bg-purple-50 text-purple-800",
-        emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
-        amber: "border-amber-200 bg-amber-50 text-amber-800",
-        purple: "border-purple-200 bg-purple-50 text-purple-800",
-        orange: "border-[#B15F2C]/30 bg-[#B15F2C]/10 text-[#B15F2C]",
+          "border-rose-500/25 bg-rose-500/10 text-rose-300",
+        outline:
+          "border-white/12 bg-transparent text-slate-300",
       },
     },
     defaultVariants: {
       variant: "default",
     },
   }
-)
+);
 
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>,
@@ -38,8 +40,7 @@ export interface BadgeProps
 function Badge({ className, variant, ...props }: BadgeProps) {
   return (
     <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  )
+  );
 }
 
-export { Badge, badgeVariants }
-
+export { Badge, badgeVariants };

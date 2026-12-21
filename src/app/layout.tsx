@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Onest } from "next/font/google";
+import { Onest, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/shared/context/AuthContext";
@@ -10,10 +10,16 @@ const onest = Onest({
   display: "swap",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Student Hub — Academic Resource Platform",
+  title: "Student Hub — Academic Resource Library",
   description:
-    "Centralized academic resource platform for Notes, PYQs, Lab Manuals, and Study Resources — organized by program and community-driven.",
+    "Discover, preview, and share verified lecture notes, previous-year exam papers, lab manuals, and study materials organized by university programme.",
 };
 
 export default function RootLayout({
@@ -25,12 +31,11 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("h-full", "antialiased", onest.variable, "font-sans")}
+      className={cn("dark h-full antialiased", onest.variable, jetbrainsMono.variable)}
     >
-      <body className="flex min-h-full flex-col bg-[#07080D] text-slate-100 font-sans selection:bg-indigo-500/30 selection:text-indigo-300 antialiased">
+      <body className="flex min-h-full flex-col bg-[#080A12] text-slate-100 font-sans selection:bg-indigo-500/25 selection:text-indigo-200 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );
 }
-

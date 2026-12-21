@@ -79,9 +79,11 @@ export default function ResourceCard({ resource }: ResourceCardProps) {
             </div>
 
             {/* Badge */}
-           className={`shrink-0 max-w-[110px] whitespace-normal text-center label-mono px-2 py-1 border ${cfg.badge} shadow-none text-[9px]`}
-          </div>
-
+            {/* Badge */}
+            <Badge className={`shrink-0 max-w-[110px] whitespace-normal text-center label-mono px-2 py-1 border ${cfg.badge} shadow-none text-[9px]`}>
+              {cfg.label}
+            </Badge>
+              </div>
           {/* ── Meta rows ── */}
           <div className="space-y-1.5 border-t border-white/[0.05] pt-2.5">
             {resource.program && (
