@@ -1,13 +1,18 @@
-import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
-import * as bcrypt from "bcrypt";
 
-const prisma = new PrismaClient();
+import "dotenv/config";
+import * as bcrypt from "bcrypt";
+import prisma from "../lib/prisma";
 
 async function main() {
-  const email = process.env.SUPER_ADMIN_EMAIL || "admin@studenthub.edu";
-  const password = process.env.SUPER_ADMIN_PASSWORD || "SuperAdminSecure2026!";
+  const email = process.env.SUPER_ADMIN_EMAIL;
+  const password = process.env.SUPER_ADMIN_PASSWORD;
   const name = process.env.SUPER_ADMIN_NAME || "System Super Admin";
+
+  if (!email || !password) {
+    throw new Error(
+      "SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD must be configured."
+    );
+  }
 
   console.log(`Checking for Super Admin account (${email})...`);
 
@@ -21,10 +26,12 @@ async function main() {
         where: { email },
         data: { role: "SUPER_ADMIN" },
       });
-      console.log(`User ${email} promoted to SUPER_ADMIN successfully.`);
+
+      console.log(`User ${email} promoted to SUPER_ADMIN.`);
     } else {
       console.log(`User ${email} is already SUPER_ADMIN.`);
     }
+
     return;
   }
 
@@ -39,13 +46,15 @@ async function main() {
     },
   });
 
-  console.log(`Super Admin created successfully with ID ${superAdmin.id} (${superAdmin.email})`);
+  console.log(
+    `Super Admin created successfully: ID ${superAdmin.id}, Email ${superAdmin.email}`
+  );
 }
 
 main()
-  .catch((e) => {
-    console.error("Failed to seed Super Admin:", e);
-    process.exit(1);
+  .catch((error) => {
+    console.error("Failed to seed Super Admin:", error);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

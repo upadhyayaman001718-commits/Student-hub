@@ -20,13 +20,22 @@ export default function Navbar() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const navLinks = [
-    { name: "Home",      href: "/",          icon: Home },
-    { name: "Browse",    href: "/programs",  icon: BookOpen },
-    { name: "Upload",    href: "/upload",    icon: Upload },
-    ...(isAuthenticated
-      ? [{ name: "Dashboard", href: "/dashboard", icon: LayoutDashboard }]
-      : []),
-  ];
+  { name: "Home", href: "/", icon: Home },
+  { name: "Browse", href: "/programs", icon: BookOpen },
+  { name: "Upload", href: "/upload", icon: Upload },
+  ...(isAuthenticated
+    ? [{
+        name: "Dashboard",
+        href:
+          user?.role === "SUPER_ADMIN" ||
+          user?.role === "ADMIN" ||
+          user?.role === "MODERATOR"
+            ? "/admin"
+            : "/dashboard",
+        icon: LayoutDashboard,
+      }]
+    : []),
+];
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[#080A12]/85 backdrop-blur-xl border-b border-white/[0.06]">

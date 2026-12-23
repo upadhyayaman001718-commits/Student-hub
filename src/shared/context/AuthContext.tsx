@@ -1,13 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import type { AuthUser } from "@/lib/api";
 
-export interface AuthUser {
-  id: number;
-  name: string;
-  email: string;
-  role?: string;
-}
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export interface AuthContextType {
   user: AuthUser | null;

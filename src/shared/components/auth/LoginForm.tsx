@@ -30,8 +30,25 @@ function LoginFormContent() {
     try {
       const response = await loginUser(email, password);
       if (response.success && response.data?.token && response.data?.user) {
-        login(response.data.token, response.data.user);
-        router.push("/dashboard");
+        const user = response.data.user;
+
+login(response.data.token, user);
+
+switch (user.role) {
+  case "SUPER_ADMIN":
+  case "ADMIN":
+    router.push("/admin");
+    break;
+
+  case "MODERATOR":
+    router.push("/admin");
+    break;
+
+  case "STUDENT":
+  default:
+    router.push("/dashboard");
+    break;
+}
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Login failed. Please check your credentials.";

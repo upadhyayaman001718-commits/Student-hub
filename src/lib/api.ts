@@ -9,12 +9,18 @@ if (!API_URL) {
 }
 const TOKEN_KEY = "student_hub_token";
 
+export type UserRole =
+  | "SUPER_ADMIN"
+  | "ADMIN"
+  | "MODERATOR"
+  | "STUDENT";
+
 export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  role: UserRole;
 }
-
 export interface LoginResponse {
   success: boolean;
   message: string;
