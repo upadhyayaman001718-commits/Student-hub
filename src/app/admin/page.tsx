@@ -8,14 +8,25 @@ import Footer from "@/shared/components/layout/Footer";
 import Container from "@/shared/components/layout/Container";
 import { useAuth } from "@/shared/context/AuthContext";
 import {
-  getAdminStats, getAdminUsers, updateUserRole, adminDeleteResource,
-  getPrograms, createProgram, deleteProgram,
-  getCourses, createCourse, deleteCourse,
+  getAdminStats,
+  getAdminUsers,
+  updateUserRole,
+  adminDeleteResource,
+  getPrograms,
+  createProgram,
+  deleteProgram,
+  getCourses,
+  createCourse,
+  deleteCourse,
+  previewCurriculumImport,
+  confirmCurriculumImport,
+  type CurriculumPreviewResult,
 } from "@/lib/adminApi";
 import {
   LayoutDashboard, GraduationCap, FolderKanban, Users, Shield,
   Settings, Loader2, AlertCircle, Plus, Trash2, CheckCircle2,
-  FileText, ArrowUpRight, Lock, RotateCcw,
+  FileText, ArrowUpRight, Lock, RotateCcw,FileSpreadsheet,
+Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -40,7 +51,11 @@ export default function AdminDashboardPage() {
   const [newCourseSlug, setNewCourseSlug] = useState("");
   const [newCourseProgId, setNewCourseProgId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
+  const [curriculumPreview, setCurriculumPreview] = useState<CurriculumPreviewResult | null>(null);
 
+  const [importLoading, setImportLoading] = useState(false);
+  const [importMessage, setImportMessage] = useState("");
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -132,6 +147,54 @@ export default function AdminDashboardPage() {
       setActionLoading(false);
     }
   };
+
+  const handleCurriculumPreview = async () => {
+  if (!curriculumFile) return;
+
+  try {
+    setImportLoading(true);
+    setImportMessage("");
+    setCurriculumPreview(null);
+
+    const response = await previewCurriculumImport(curriculumFile);
+
+    if (response.success) {
+      setCurriculumPreview(response.data);
+    }
+  } catch (err: any) {
+    setImportMessage(err?.message || "Failed to preview curriculum.");
+  } finally {
+    setImportLoading(false);
+  }
+};
+
+const handleCurriculumConfirm = async () => {
+  if (!curriculumPreview || curriculumPreview.summary.valid === 0) return;
+
+  if (!confirm(
+    `Import ${curriculumPreview.summary.valid} valid subjects into Student Hub?`
+  )) return;
+
+  try {
+    setImportLoading(true);
+    setImportMessage("");
+
+    const response = await confirmCurriculumImport(curriculumPreview.rows);
+
+    setImportMessage(
+      `Import successful! Created: ${response.data.created}, Skipped: ${response.data.skipped}.`
+    );
+
+    setCurriculumPreview(null);
+    setCurriculumFile(null);
+
+    await fetchData();
+  } catch (err: any) {
+    setImportMessage(err?.message || "Curriculum import failed.");
+  } finally {
+    setImportLoading(false);
+  }
+};
 
   const handleUpdateRole = async (userId: number, newRole: string) => {
     try {
@@ -421,6 +484,162 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+
+{/* Curriculum Bulk Import */}
+<div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
+  <div className="flex items-center gap-3">
+    <div className="h-11 w-11 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+      <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
+    </div>
+    <div>
+      <h2 className="text-base font-bold text-white">
+        Curriculum Bulk Import
+      </h2>
+      <p className="text-xs text-slate-400">
+        Import semester-wise subjects using Excel or CSV.
+      </p>
+    </div>
+  </div>
+
+  <div className="rounded-xl border border-dashed border-white/15 bg-[#131828] p-5 space-y-4">
+    <input
+      type="file"
+      accept=".xlsx,.csv"
+      onChange={(e) => {
+        setCurriculumFile(e.target.files?.[0] || null);
+        setCurriculumPreview(null);
+        setImportMessage("");
+      }}
+      className="block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-white file:font-bold file:cursor-pointer"
+    />
+
+    {curriculumFile && (
+      <p className="text-xs text-emerald-400">
+        Selected: {curriculumFile.name}
+      </p>
+    )}
+
+    <button
+      type="button"
+      onClick={handleCurriculumPreview}
+      disabled={!curriculumFile || importLoading}
+      className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+    >
+      {importLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : (
+        <Upload className="h-4 w-4" />
+      )}
+      Generate Preview
+    </button>
+  </div>
+
+  {importMessage && (
+    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-4 text-sm text-indigo-300">
+      {importMessage}
+    </div>
+  )}
+
+  {curriculumPreview && (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          {
+            label: "Total Rows",
+            value: curriculumPreview.summary.totalRows,
+            color: "text-white",
+          },
+          {
+            label: "Valid",
+            value: curriculumPreview.summary.valid,
+            color: "text-emerald-400",
+          },
+          {
+            label: "Duplicates",
+            value: curriculumPreview.summary.duplicates,
+            color: "text-amber-400",
+          },
+          {
+            label: "Invalid",
+            value: curriculumPreview.summary.invalid,
+            color: "text-rose-400",
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl bg-[#131828] border border-white/8 p-4"
+          >
+            <p className="text-xs text-slate-400">{item.label}</p>
+            <p className={`text-2xl font-bold mt-1 ${item.color}`}>
+              {item.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-white/8">
+        <table className="w-full min-w-[700px] text-left text-xs">
+          <thead className="bg-[#131828] text-slate-400">
+            <tr>
+              <th className="p-3">Row</th>
+              <th className="p-3">Course</th>
+              <th className="p-3">Semester</th>
+              <th className="p-3">Code</th>
+              <th className="p-3">Subject</th>
+              <th className="p-3">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            {curriculumPreview.rows.map((row) => (
+              <tr key={row.rowNumber}>
+                <td className="p-3 text-slate-400">{row.rowNumber}</td>
+                <td className="p-3 text-slate-300">{row.course}</td>
+                <td className="p-3 text-slate-300">{row.semester}</td>
+                <td className="p-3 text-slate-300">{row.code || "—"}</td>
+                <td className="p-3 text-white">
+                  <div>{row.name || "—"}</div>
+                  {row.message && (
+                    <p className="text-rose-400 mt-1">{row.message}</p>
+                  )}
+                </td>
+                <td className="p-3">
+                  <Badge
+                    className={
+                      row.status === "VALID"
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                        : row.status === "DUPLICATE"
+                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                        : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                    }
+                  >
+                    {row.status}
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleCurriculumConfirm}
+        disabled={
+          importLoading || curriculumPreview.summary.valid === 0
+        }
+        className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+      >
+        {importLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <CheckCircle2 className="h-4 w-4" />
+        )}
+        Confirm Import ({curriculumPreview.summary.valid})
+      </button>
+    </div>
+  )}
+</div>
+
                   </div>
                 </div>
               )}
@@ -485,6 +704,8 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
               )}
+
+
 
               {/* TAB 4: USER MANAGEMENT */}
               {activeTab === "users" && (

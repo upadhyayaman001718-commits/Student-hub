@@ -97,3 +97,83 @@ export const deleteCourse = async (id: number) => {
   });
   return handleResponse<{ success: boolean; data: any }>(response);
 };
+
+
+export interface CurriculumPreviewRow {
+  rowNumber: number;
+  program: string;
+  course: string;
+  semester: number;
+  code: string | null;
+  name: string;
+  semesterId?: number;
+  status: "VALID" | "DUPLICATE" | "INVALID";
+  message?: string;
+}
+
+export interface CurriculumPreviewResult {
+  summary: {
+    totalRows: number;
+    valid: number;
+    duplicates: number;
+    invalid: number;
+  };
+  rows: CurriculumPreviewRow[];
+}
+
+export const previewCurriculumImport = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `${API_URL}/api/curriculum-import/preview`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: formData,
+    }
+  );
+
+  return handleResponse<{
+    success: boolean;
+    message: string;
+    data: CurriculumPreviewResult;
+  }>(response);
+};
+
+export const confirmCurriculumImport = async (
+  rows: CurriculumPreviewRow[]
+) => {
+  const response = await fetch(
+    `${API_URL}/api/curriculum-import/confirm`,
+    {
+      method: "POST",
+      headers: {
+        ...getAuthHeaders(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        rows: rows.filter((row) => row.status === "VALID").map(
+          ({ program, course, semester, code, name }) => ({
+            program,
+            course,
+            semester,
+            code,
+            name,
+          })
+        ),
+      }),
+    }
+  );
+
+  return handleResponse<{
+    success: boolean;
+    message: string;
+    data: {
+      created: number;
+      skipped: number;
+      total: number;
+    };
+  }>(response);
+};
+
