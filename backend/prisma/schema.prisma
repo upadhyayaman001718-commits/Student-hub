@@ -46,23 +46,24 @@ model Course {
 }
 
 model Semester {
-  id        Int       @id @default(autoincrement())
-  number    Int
-  courseId  Int
-  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  isActive  Boolean   @default(true)
-  subjects  Subject[]
+  id       Int       @id @default(autoincrement())
+  number   Int
+  courseId Int
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  isActive Boolean   @default(true)
+  subjects Subject[]
 
   @@unique([courseId, number])
 }
 
 model Subject {
-  id         Int      @id @default(autoincrement())
+  id         Int        @id @default(autoincrement())
   name       String
   code       String?
   semesterId Int
-  semester   Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
-  isActive   Boolean  @default(true)
+  semester   Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  isActive   Boolean    @default(true)
+  resources  Resource[]
 
   @@unique([semesterId, name])
 }
@@ -80,4 +81,7 @@ model Resource {
   fileType     String?
   userId       Int
   user         User    @relation(fields: [userId], references: [id])
+
+  subjectId  Int?
+  subjectRef Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
 }

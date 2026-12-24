@@ -1,11 +1,30 @@
+
 import prisma from "../../../lib/prisma";
+import type { Prisma } from "@prisma/client";
 import {
   getFileUrlFromS3,
   getDownloadUrl,
 } from "../../../services/s3.services";
 
-import { findResourcesByUserId } from "../repositories/resource.repository";
+const resourceInclude = {
+  subjectRef: {
+    include: {
+      semester: {
+        include: {
+          course: {
+            include: {
+              program: true,
+            },
+          },
+        },
+      },
+    },
+  },
+};
 
+
+// Keep the existing arguments compatible with older callers.
+// New uploads should supply subjectId.
 export const createResource = async (
   title: string,
   subject: string,
@@ -16,98 +35,95 @@ export const createResource = async (
   program?: string,
   course?: string,
   resourceType?: string,
-  userId?: number
+  userId?: number,
+  subjectId?: number
 ) => {
-  return await prisma.resource.create({
-    data: {
-      title,
-      subject,
-      semester,
-      s3Key,
-      fileName,
-      fileType,
-      program,
-      course,
-      resourceType,
-      userId: userId!,
-    },
+  if (!userId) {
+    throw new Error("Authenticated user is required");
+  }
+
+  return prisma.resource.create({
+  data: {
+  title,
+  subject,
+  semester,
+  s3Key,
+  fileName,
+  fileType,
+  program,
+  course,
+  resourceType,
+  userId,
+  subjectId: subjectId ?? null,
+},
+    include: resourceInclude,
   });
 };
 
-
 export const getAllResources = async () => {
-
-  const resources = await prisma.resource.findMany();
-
-  return resources;
+  return prisma.resource.findMany({
+    include: resourceInclude,
+    orderBy: { id: "desc" },
+  });
 };
 
 export const getUserResources = async (userId: number) => {
-  return await findResourcesByUserId(userId);
+  return prisma.resource.findMany({
+    where: { userId },
+    include: resourceInclude,
+    orderBy: { id: "desc" },
+  });
 };
 
 export const getResourceById = async (id: number) => {
-  return await prisma.resource.findUnique({
-    where: {
-      id: id,
-    },
+  return prisma.resource.findUnique({
+    where: { id },
+    include: resourceInclude,
   });
 };
 
 export const getResourceFileUrl = async (id: number) => {
-  const resource = await prisma.resource.findUnique({
-    where: {
-      id,
-    },
-  });
+  const resource = await prisma.resource.findUnique({ where: { id } });
 
-  if (!resource) {
-    throw new Error("Resource not found");
-  }
+  if (!resource) throw new Error("Resource not found");
+  if (!resource.s3Key) throw new Error("Resource file not found");
 
-  if (!resource.s3Key) {
-    throw new Error("Resource file not found");
-  }
-
-  const url = await getFileUrlFromS3(resource.s3Key);
-
-  return url;
+  return getFileUrlFromS3(resource.s3Key);
 };
 
 export const getResourceDownloadUrl = async (id: number) => {
-  const resource = await prisma.resource.findUnique({
-    where: {
-      id,
-    },
-  });
+  const resource = await prisma.resource.findUnique({ where: { id } });
 
-  if (!resource) {
-    throw new Error("Resource not found");
-  }
+  if (!resource) throw new Error("Resource not found");
+  if (!resource.s3Key) throw new Error("Resource file not found");
 
-  if (!resource.s3Key) {
-    throw new Error("Resource file not found");
-  }
-
-  const url = await getDownloadUrl(resource.s3Key);
-
-  return url;
+  return getDownloadUrl(resource.s3Key);
 };
 
-export const updateResource = async (id: number, data: { title?: string; subject?: string; semester?: number; program?: string; course?: string; resourceType?: string }) => {
-  return await prisma.resource.update({
-    where: {
-      id,
-    },
-    data,
+export const updateResource = async (
+  id: number,
+  data: {
+    title?: string;
+    subject?: string;
+    semester?: number;
+    program?: string;
+    course?: string;
+    resourceType?: string;
+    subjectId?: number;
+  }
+) => {
+  const { subjectId, ...otherData } = data;
+
+  return prisma.resource.update({
+    where: { id },
+    data: {
+  ...otherData,
+  ...(subjectId !== undefined ? { subjectId } : {}),
+},
+    include: resourceInclude,
   });
 };
 
 export const deleteResource = async (id: number) => {
-  return await prisma.resource.delete({
-    where: {
-      id: id,
-    },
-  });
+  return prisma.resource.delete({ where: { id } });
 };
-

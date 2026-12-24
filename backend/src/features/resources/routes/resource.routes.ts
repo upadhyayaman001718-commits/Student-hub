@@ -31,19 +31,26 @@ router.get("/:id/download", getResourceDownload);
 
 router.get("/:id", getResourceById);
 
-router.post("/", validate(createResourceScheme),
-  createResource);
+router.post(
+  "/",
+  authenticateToken,
+  validate(createResourceScheme),
+  createResource
+);
 
 router.patch("/:id", authenticateToken, validate(updateResourceScheme),
   updateResource);
 
 router.delete("/:id", authenticateToken, deleteResource);
 
+
 router.post(
   "/upload",
   authenticateToken,
   upload.single("file"),
   async (req, res, next) => {
+    let uploadedKey: string | undefined;
+
     try {
       if (!req.file) {
         return res.status(400).json({
@@ -52,38 +59,118 @@ router.post(
         });
       }
 
-      console.log("🔥 BODY:", req.body);
-      console.log("🔥 SEMESTER:", req.body.semester);
-      console.log("🔥 SEMESTER NUMBER:", Number(req.body.semester));
+      const userId = Number(req.user?.userId);
+      const subjectId = Number(req.body.subjectId);
+      const title = String(req.body.title || "").trim();
+      const resourceType = String(req.body.resourceType || "").trim();
 
-      const result = await uploadFileToS3(req.file);
+      if (!Number.isInteger(userId) || userId <= 0) {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid authenticated user",
+        });
+      }
 
-      const resource = await prisma.resource.create({
-        data: {
-          title: req.body.title,
-          subject: req.body.subject,
-          semester: Number(req.body.semester),
-          program: req.body.program || null,
-          course: req.body.course || null,
-          resourceType: req.body.resourceType || null,
-          fileName: result.fileName,
-          s3Key: result.key,
-          fileType: result.fileType,
-          userId: Number(req.user?.userId),
+      if (!Number.isInteger(subjectId) || subjectId <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Please select a valid subject",
+        });
+      }
+
+      if (!title) {
+        return res.status(400).json({
+          success: false,
+          message: "Resource title is required",
+        });
+      }
+
+      // Resolve the complete academic hierarchy from the database.
+      const academicSubject = await prisma.subject.findFirst({
+        where: {
+          id: subjectId,
+          isActive: true,
+          semester: {
+            isActive: true,
+            course: {
+              isActive: true,
+              program: {
+                isActive: true,
+              },
+            },
+          },
+        },
+        include: {
+          semester: {
+            include: {
+              course: {
+                include: {
+                  program: true,
+                },
+              },
+            },
+          },
         },
       });
 
-      res.status(200).json({
+      if (!academicSubject) {
+        return res.status(404).json({
+          success: false,
+          message: "Selected subject is unavailable",
+        });
+      }
+
+      // Upload file to S3.
+      const result = await uploadFileToS3(req.file);
+      uploadedKey = result.key;
+
+      const semester = academicSubject.semester;
+      const course = semester.course;
+      const program = course.program;
+
+      const resource = await prisma.resource.create({
+        data: {
+          title,
+          subject: academicSubject.name,
+          subjectId: academicSubject.id,
+          semester: semester.number,
+          program: program.name,
+          course: course.name,
+          resourceType: resourceType || null,
+          fileName: result.fileName,
+          s3Key: result.key,
+          fileType: result.fileType,
+          userId,
+        },
+        include: {
+          subjectRef: {
+            include: {
+              semester: {
+                include: {
+                  course: {
+                    include: {
+                      program: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      return res.status(201).json({
         success: true,
-        message: "File uploaded to S3 successfully",
+        message: "Resource uploaded successfully",
         data: resource,
       });
     } catch (error) {
-      console.log("🔥 S3 UPLOAD ERROR:", error);
+      console.error("Resource upload error:", error);
       next(error);
     }
   }
 );
+
 
 
 

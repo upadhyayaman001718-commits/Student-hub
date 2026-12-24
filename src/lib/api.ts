@@ -165,3 +165,31 @@ export const deleteResource = async (id: string | number) => {
 
   return handleResponse<{ success: boolean; message: string; data: Resource }>(response);
 };
+
+
+
+export const getAcademicPrograms = async () => {
+  const res = await fetch(`${API_URL}/api/academic/programs`);
+  return handleResponse(res);
+};
+
+export const getAcademicCourses = async (programId: number) => {
+  const res = await fetch(
+    `${API_URL}/api/academic/courses?programId=${programId}`
+  );
+  return handleResponse(res);
+};
+
+export const getAcademicSemesters = async (courseId: number) => {
+  const res = await fetch(
+    `${API_URL}/api/academic/semesters?courseId=${courseId}`
+  );
+  return handleResponse(res);
+};
+
+export const getAcademicSubjects = async (semesterId: number) => {
+  const res = await fetch(
+    `${API_URL}/api/academic/subjects?semesterId=${semesterId}`
+  );
+  return handleResponse(res);
+};
