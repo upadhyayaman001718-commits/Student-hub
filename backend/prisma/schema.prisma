@@ -85,3 +85,55 @@ model Resource {
   subjectId  Int?
   subjectRef Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
 }
+
+enum Priority {
+  NORMAL
+  URGENT
+}
+
+model Exam {
+  id          Int           @id @default(autoincrement())
+  title       String
+  examDate    DateTime
+  shift       String?
+  startTime   String?
+  endTime     String?
+  isPublished Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  seatings    ExamSeating[]
+}
+
+model ExamSeating {
+  id           Int      @id @default(autoincrement())
+  examId       Int
+  admissionNo  String
+  enrollmentNo String?
+  studentName  String
+  program      String
+  semester     String
+  section      String?
+  subjectCode  String
+  roomNo       String
+  seatNo       String
+  exam         Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, admissionNo, subjectCode])
+  @@unique([examId, roomNo, seatNo])
+  @@index([admissionNo])
+  @@index([examId])
+}
+
+model Announcement {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String
+  category    String
+  priority    Priority  @default(NORMAL)
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  link        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+

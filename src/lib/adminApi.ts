@@ -177,3 +177,130 @@ export const confirmCurriculumImport = async (
   }>(response);
 };
 
+// Exam Seating & Announcements Admin APIs
+export const getAdminExams = async () => {
+  const headers = getAuthHeaders();
+  const res = await fetch(`${API_URL}/api/exam-seating/admin/exams`, { headers });
+  return handleResponse<{ success: boolean; data: any[] }>(res);
+};
+
+export const createExam = async (data: { title: string; examDate: string; shift?: string; startTime?: string; endTime?: string }) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const res = await fetch(`${API_URL}/api/exam-seating/admin/exams`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
+  return handleResponse<{ success: boolean; message: string; data: any }>(res);
+};
+
+export const publishExam = async (examId: number, isPublished: boolean) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const res = await fetch(`${API_URL}/api/exam-seating/admin/exams/${examId}/publish`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ isPublished }),
+  });
+  return handleResponse<{ success: boolean; message: string; data: any }>(res);
+};
+
+export interface ExamSeatingPreviewRow {
+  rowNumber: number;
+  sheetName: string;
+  sNo?: any;
+  admissionNo: string;
+  enrollmentNo?: string;
+  studentName: string;
+  program: string;
+  semester: string;
+  section?: string;
+  subjectCode: string;
+  roomNo: string;
+  seatNo: string;
+  status: "VALID" | "DUPLICATE" | "INVALID";
+  message?: string;
+}
+
+export interface ExamSeatingPreviewResult {
+  totalRows: number;
+  validRows: number;
+  duplicateRows: number;
+  invalidRows: number;
+  errors: ExamSeatingPreviewRow[];
+  previewData: ExamSeatingPreviewRow[];
+  allRows: ExamSeatingPreviewRow[];
+  hasConflicts: boolean;
+}
+
+export const previewExamExcel = async (examId: number, file: File) => {
+  const headers = getAuthHeaders();
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_URL}/api/exam-seating/admin/exams/${examId}/preview-excel`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+  return handleResponse<{ success: boolean; data: ExamSeatingPreviewResult }>(res);
+};
+
+export const importExamExcel = async (examId: number, file: File) => {
+  const headers = getAuthHeaders();
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_URL}/api/exam-seating/admin/exams/${examId}/import-excel`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+  return handleResponse<{ success: boolean; message: string; data: any }>(res);
+};
+
+export interface AnnouncementItem {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  priority: "NORMAL" | "URGENT";
+  published: boolean;
+  publishedAt?: string;
+  link?: string;
+  createdAt: string;
+}
+
+export const getAdminAnnouncements = async () => {
+  const headers = getAuthHeaders();
+  const res = await fetch(`${API_URL}/api/announcements/admin`, { headers });
+  return handleResponse<{ success: boolean; count: number; data: AnnouncementItem[] }>(res);
+};
+
+export const createAnnouncement = async (data: Partial<AnnouncementItem>) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const res = await fetch(`${API_URL}/api/announcements`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
+  return handleResponse<{ success: boolean; message: string; data: AnnouncementItem }>(res);
+};
+
+export const updateAnnouncement = async (id: number, data: Partial<AnnouncementItem>) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const res = await fetch(`${API_URL}/api/announcements/${id}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify(data),
+  });
+  return handleResponse<{ success: boolean; message: string; data: AnnouncementItem }>(res);
+};
+
+export const deleteAnnouncement = async (id: number) => {
+  const headers = getAuthHeaders();
+  const res = await fetch(`${API_URL}/api/announcements/${id}`, {
+    method: "DELETE",
+    headers,
+  });
+  return handleResponse<{ success: boolean; message: string }>(res);
+};
+
+

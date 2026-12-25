@@ -20,13 +20,23 @@ import {
   deleteCourse,
   previewCurriculumImport,
   confirmCurriculumImport,
+  getAdminExams,
+  createExam,
+  publishExam,
+  previewExamExcel,
+  importExamExcel,
+  getAdminAnnouncements,
+  createAnnouncement,
+  updateAnnouncement,
+  deleteAnnouncement,
   type CurriculumPreviewResult,
+  type AnnouncementItem,
 } from "@/lib/adminApi";
 import {
   LayoutDashboard, GraduationCap, FolderKanban, Users, Shield,
   Settings, Loader2, AlertCircle, Plus, Trash2, CheckCircle2,
-  FileText, ArrowUpRight, Lock, RotateCcw,FileSpreadsheet,
-Upload,
+  FileText, ArrowUpRight, Lock, RotateCcw, FileSpreadsheet,
+  Upload, Ticket, Megaphone, Check, X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -34,12 +44,33 @@ export default function AdminDashboardPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "academic" | "resources" | "users">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "academic" | "exams" | "announcements" | "resources" | "users">("overview");
   const [stats, setStats] = useState<any>(null);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [programsList, setProgramsList] = useState<any[]>([]);
   const [coursesList, setCoursesList] = useState<any[]>([]);
   const [allResources, setAllResources] = useState<any[]>([]);
+
+  // Exam Seating Admin States
+  const [examsList, setExamsList] = useState<any[]>([]);
+  const [newExamTitle, setNewExamTitle] = useState("");
+  const [newExamDate, setNewExamDate] = useState("");
+  const [newExamShift, setNewExamShift] = useState("Morning");
+  const [newExamStartTime, setNewExamStartTime] = useState("10:00 AM");
+  const [newExamEndTime, setNewExamEndTime] = useState("01:00 PM");
+  const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
+  const [examExcelFile, setExamExcelFile] = useState<File | null>(null);
+  const [examExcelPreview, setExamExcelPreview] = useState<any | null>(null);
+  const [examImportStatus, setExamImportStatus] = useState<string>("");
+
+  // Announcements Admin States
+  const [announcementsList, setAnnouncementsList] = useState<AnnouncementItem[]>([]);
+  const [annTitle, setAnnTitle] = useState("");
+  const [annDesc, setAnnDesc] = useState("");
+  const [annCategory, setAnnCategory] = useState("Examinations");
+  const [annPriority, setAnnPriority] = useState<"NORMAL" | "URGENT">("NORMAL");
+  const [annPublished, setAnnPublished] = useState(true);
+  const [annLink, setAnnLink] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,15 +87,18 @@ export default function AdminDashboardPage() {
 
   const [importLoading, setImportLoading] = useState(false);
   const [importMessage, setImportMessage] = useState("");
+
   const fetchData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [statsRes, usersRes, progsRes, coursesRes] = await Promise.all([
+      const [statsRes, usersRes, progsRes, coursesRes, examsRes, annsRes] = await Promise.all([
         getAdminStats(),
         getAdminUsers().catch(() => ({ success: true, data: [] })),
         getPrograms(),
         getCourses(),
+        getAdminExams().catch(() => ({ success: true, data: [] })),
+        getAdminAnnouncements().catch(() => ({ success: true, data: [] })),
       ]);
 
       if (statsRes.success && statsRes.data) {
@@ -74,6 +108,8 @@ export default function AdminDashboardPage() {
       if (usersRes.success && usersRes.data) setUsersList(usersRes.data);
       if (progsRes.success && progsRes.data) setProgramsList(progsRes.data);
       if (coursesRes.success && coursesRes.data) setCoursesList(coursesRes.data);
+      if (examsRes.success && examsRes.data) setExamsList(examsRes.data);
+      if (annsRes.success && annsRes.data) setAnnouncementsList(annsRes.data);
     } catch (err: any) {
       setError(err?.message || "Failed to load administration data. Make sure you have admin privileges.");
     } finally {
@@ -88,6 +124,116 @@ export default function AdminDashboardPage() {
       setLoading(false);
     }
   }, [isAuthenticated, authLoading]);
+
+  // Exam actions
+  const handleCreateExam = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newExamTitle || !newExamDate) return;
+    try {
+      setActionLoading(true);
+      await createExam({
+        title: newExamTitle,
+        examDate: newExamDate,
+        shift: newExamShift,
+        startTime: newExamStartTime,
+        endTime: newExamEndTime,
+      });
+      setNewExamTitle("");
+      setNewExamDate("");
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to create exam");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleTogglePublishExam = async (examId: number, currentStatus: boolean) => {
+    try {
+      setActionLoading(true);
+      await publishExam(examId, !currentStatus);
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to update exam publication status");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handlePreviewExamExcel = async () => {
+    if (!selectedExamId || !examExcelFile) return;
+    try {
+      setImportLoading(true);
+      setExamImportStatus("");
+      const res = await previewExamExcel(selectedExamId, examExcelFile);
+      setExamExcelPreview(res.data);
+    } catch (err: any) {
+      setExamImportStatus(err?.message || "Failed to preview excel");
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
+  const handleImportExamExcel = async () => {
+    if (!selectedExamId || !examExcelFile) return;
+    if (!confirm("Confirm importing seat allocations into the database?")) return;
+    try {
+      setImportLoading(true);
+      const res = await importExamExcel(selectedExamId, examExcelFile);
+      setExamImportStatus(`Successfully imported ${res.data.importedCount} seating records! Skipped: ${res.data.skippedCount}, Failed: ${res.data.failedCount}`);
+      setExamExcelPreview(null);
+      setExamExcelFile(null);
+      fetchData();
+    } catch (err: any) {
+      setExamImportStatus(err?.message || "Excel import failed");
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
+  // Announcement actions
+  const handleCreateAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!annTitle || !annDesc || !annCategory) return;
+    try {
+      setActionLoading(true);
+      await createAnnouncement({
+        title: annTitle,
+        description: annDesc,
+        category: annCategory,
+        priority: annPriority,
+        published: annPublished,
+        link: annLink || undefined,
+      });
+      setAnnTitle("");
+      setAnnDesc("");
+      setAnnLink("");
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to create announcement");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this announcement?")) return;
+    try {
+      await deleteAnnouncement(id);
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to delete announcement");
+    }
+  };
+
+  const handleTogglePublishAnnouncement = async (id: number, published: boolean) => {
+    try {
+      await updateAnnouncement(id, { published: !published });
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to update announcement");
+    }
+  };
 
   const handleCreateProgram = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,52 +295,39 @@ export default function AdminDashboardPage() {
   };
 
   const handleCurriculumPreview = async () => {
-  if (!curriculumFile) return;
-
-  try {
-    setImportLoading(true);
-    setImportMessage("");
-    setCurriculumPreview(null);
-
-    const response = await previewCurriculumImport(curriculumFile);
-
-    if (response.success) {
-      setCurriculumPreview(response.data);
+    if (!curriculumFile) return;
+    try {
+      setImportLoading(true);
+      setImportMessage("");
+      setCurriculumPreview(null);
+      const response = await previewCurriculumImport(curriculumFile);
+      if (response.success) {
+        setCurriculumPreview(response.data);
+      }
+    } catch (err: any) {
+      setImportMessage(err?.message || "Failed to preview curriculum.");
+    } finally {
+      setImportLoading(false);
     }
-  } catch (err: any) {
-    setImportMessage(err?.message || "Failed to preview curriculum.");
-  } finally {
-    setImportLoading(false);
-  }
-};
+  };
 
-const handleCurriculumConfirm = async () => {
-  if (!curriculumPreview || curriculumPreview.summary.valid === 0) return;
-
-  if (!confirm(
-    `Import ${curriculumPreview.summary.valid} valid subjects into Student Hub?`
-  )) return;
-
-  try {
-    setImportLoading(true);
-    setImportMessage("");
-
-    const response = await confirmCurriculumImport(curriculumPreview.rows);
-
-    setImportMessage(
-      `Import successful! Created: ${response.data.created}, Skipped: ${response.data.skipped}.`
-    );
-
-    setCurriculumPreview(null);
-    setCurriculumFile(null);
-
-    await fetchData();
-  } catch (err: any) {
-    setImportMessage(err?.message || "Curriculum import failed.");
-  } finally {
-    setImportLoading(false);
-  }
-};
+  const handleCurriculumConfirm = async () => {
+    if (!curriculumPreview || curriculumPreview.summary.valid === 0) return;
+    if (!confirm(`Import ${curriculumPreview.summary.valid} valid subjects into Student Hub?`)) return;
+    try {
+      setImportLoading(true);
+      setImportMessage("");
+      const response = await confirmCurriculumImport(curriculumPreview.rows);
+      setImportMessage(`Import successful! Created: ${response.data.created}, Skipped: ${response.data.skipped}.`);
+      setCurriculumPreview(null);
+      setCurriculumFile(null);
+      await fetchData();
+    } catch (err: any) {
+      setImportMessage(err?.message || "Curriculum import failed.");
+    } finally {
+      setImportLoading(false);
+    }
+  };
 
   const handleUpdateRole = async (userId: number, newRole: string) => {
     try {
@@ -244,13 +377,13 @@ const handleCurriculumConfirm = async () => {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 label-mono text-indigo-400 mb-3">
                 <Shield className="h-3.5 w-3.5" />
-                Administrative Control Panel
+                Administrative Control Panel (DB Connected)
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
                 System Administration
               </h1>
               <p className="text-slate-400 text-sm mt-1">
-                Manage academic catalogs, moderation queues, user roles, and system telemetry.
+                Manage academic catalogs, exam seating, announcements, user roles, and moderation queues.
               </p>
             </div>
 
@@ -283,8 +416,10 @@ const handleCurriculumConfirm = async () => {
                 {[
                   { id: "overview", label: "Overview", icon: LayoutDashboard },
                   { id: "academic", label: "Academic Catalog", icon: FolderKanban },
-                  { id: "resources", label: "Resource Moderation", icon: FileText },
-                  { id: "users", label: "User Management", icon: Users },
+                  { id: "exams", label: "Exam Seating", icon: Ticket },
+                  { id: "announcements", label: "Announcements", icon: Megaphone },
+                  { id: "resources", label: "Moderation", icon: FileText },
+                  { id: "users", label: "Users", icon: Users },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -313,8 +448,8 @@ const handleCurriculumConfirm = async () => {
                       { label: "Total Users", value: stats.counts.users, icon: Users, color: "text-indigo-400" },
                       { label: "Total Resources", value: stats.counts.resources, icon: FileText, color: "text-purple-400" },
                       { label: "Programmes", value: stats.counts.programs, icon: GraduationCap, color: "text-cyan-400" },
-                      { label: "Courses", value: stats.counts.courses, icon: FolderKanban, color: "text-emerald-400" },
-                      { label: "Subjects", value: stats.counts.subjects, icon: Shield, color: "text-amber-400" },
+                      { label: "Exams", value: examsList.length, icon: Ticket, color: "text-emerald-400" },
+                      { label: "Announcements", value: announcementsList.length, icon: Megaphone, color: "text-amber-400" },
                     ].map(({ label, value, icon: Icon, color }) => (
                       <div key={label} className="glass-light rounded-2xl p-5 border border-white/8 space-y-2">
                         <div className="flex items-center justify-between">
@@ -324,52 +459,6 @@ const handleCurriculumConfirm = async () => {
                         <p className="text-2xl font-black text-white">{value}</p>
                       </div>
                     ))}
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Recent uploads */}
-                    <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-4">
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <FileText className="h-4.5 w-4.5 text-indigo-400" />
-                        Recent Uploads
-                      </h2>
-                      <div className="divide-y divide-white/6">
-                        {stats.recentResources.map((res: any) => (
-                          <div key={res.id} className="py-3 flex items-center justify-between gap-4">
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-white truncate">{res.title}</p>
-                              <p className="text-xs text-slate-400">
-                                {res.subject} • Uploaded by {res.user?.name || "Unknown"}
-                              </p>
-                            </div>
-                            <Badge className="label-mono bg-indigo-500/10 text-indigo-400 border-indigo-500/20">
-                              Sem {res.semester}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Recent users */}
-                    <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-4">
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Users className="h-4.5 w-4.5 text-purple-400" />
-                        Recent Registrations
-                      </h2>
-                      <div className="divide-y divide-white/6">
-                        {stats.recentUsers.map((u: any) => (
-                          <div key={u.id} className="py-3 flex items-center justify-between gap-4">
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-white truncate">{u.name}</p>
-                              <p className="text-xs text-slate-400 truncate">{u.email}</p>
-                            </div>
-                            <Badge className="label-mono bg-purple-500/10 text-purple-400 border-purple-500/20">
-                              {u.role}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}
@@ -425,226 +514,346 @@ const handleCurriculumConfirm = async () => {
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
 
-                  {/* Create Course */}
-                  <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
-                    <h2 className="text-base font-bold text-white">Manage Courses / Branches</h2>
-                    <form onSubmit={handleCreateCourse} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                      <select
-                        value={newCourseProgId}
-                        onChange={(e) => setNewCourseProgId(e.target.value)}
-                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white cursor-pointer"
-                        required
-                      >
-                        <option value="">Select Programme</option>
-                        {programsList.map((p: any) => (
-                          <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        placeholder="Course Name (e.g. Computer Science)"
-                        value={newCourseName}
-                        onChange={(e) => setNewCourseName(e.target.value)}
-                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
-                        required
-                      />
-                      <input
-                        type="text"
-                        placeholder="Slug (e.g. computer-science)"
-                        value={newCourseSlug}
-                        onChange={(e) => setNewCourseSlug(e.target.value)}
-                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
-                        required
-                      />
-                      <button
-                        type="submit"
-                        disabled={actionLoading}
-                        className="h-11 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Add Course
-                      </button>
-                    </form>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/6">
-                      {coursesList.map((course: any) => (
-                        <div key={course.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-bold text-white">{course.name}</p>
-                            <p className="text-xs text-slate-400">{course.program?.name} ({course.slug})</p>
-                          </div>
-                          <button
-                            onClick={() => handleDeleteCourse(course.id)}
-                            className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                            title="Delete course"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+              {/* TAB 3: EXAM SEATING MANAGEMENT */}
+              {activeTab === "exams" && (
+                <div className="space-y-10 animate-in fade-in duration-200">
+                  <div className="glass-light rounded-2xl p-6 sm:p-8 border border-white/8 space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="h-11 w-11 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                        <Ticket className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-bold text-white">Create Examination Session</h2>
+                        <p className="text-xs text-slate-400">Schedule a new exam session to upload seating arrangements.</p>
+                      </div>
                     </div>
 
-{/* Curriculum Bulk Import */}
-<div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
-  <div className="flex items-center gap-3">
-    <div className="h-11 w-11 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-      <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
-    </div>
-    <div>
-      <h2 className="text-base font-bold text-white">
-        Curriculum Bulk Import
-      </h2>
-      <p className="text-xs text-slate-400">
-        Import semester-wise subjects using Excel or CSV.
-      </p>
-    </div>
-  </div>
+                    <form onSubmit={handleCreateExam} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Exam Title</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. End-Term Theory Exam Dec 2026"
+                          value={newExamTitle}
+                          onChange={(e) => setNewExamTitle(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Exam Date</label>
+                        <input
+                          type="date"
+                          value={newExamDate}
+                          onChange={(e) => setNewExamDate(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Shift</label>
+                        <input
+                          type="text"
+                          value={newExamShift}
+                          onChange={(e) => setNewExamShift(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <button
+                          type="submit"
+                          disabled={actionLoading}
+                          className="h-11 px-6 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Create Exam Session
+                        </button>
+                      </div>
+                    </form>
+                  </div>
 
-  <div className="rounded-xl border border-dashed border-white/15 bg-[#131828] p-5 space-y-4">
-    <input
-      type="file"
-      accept=".xlsx,.csv"
-      onChange={(e) => {
-        setCurriculumFile(e.target.files?.[0] || null);
-        setCurriculumPreview(null);
-        setImportMessage("");
-      }}
-      className="block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-white file:font-bold file:cursor-pointer"
-    />
+                  {/* Excel Upload & Import */}
+                  <div className="glass-light rounded-2xl p-6 sm:p-8 border border-white/8 space-y-6">
+                    <h2 className="text-base font-bold text-white">Upload Exam Seating Excel</h2>
+                    <p className="text-xs text-slate-400">
+                      Expected columns: S. No. | Admission No. | Enrollment No. | Name | Program | Sem | Sec | Sub Code | Room No. | Seat No.
+                    </p>
 
-    {curriculumFile && (
-      <p className="text-xs text-emerald-400">
-        Selected: {curriculumFile.name}
-      </p>
-    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Select Exam</label>
+                        <select
+                          value={selectedExamId || ""}
+                          onChange={(e) => setSelectedExamId(Number(e.target.value))}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        >
+                          <option value="">-- Choose Exam --</option>
+                          {examsList.map((ex: any) => (
+                            <option key={ex.id} value={ex.id}>{ex.title} ({new Date(ex.examDate).toLocaleDateString()})</option>
+                          ))}
+                        </select>
+                      </div>
 
-    <button
-      type="button"
-      onClick={handleCurriculumPreview}
-      disabled={!curriculumFile || importLoading}
-      className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
-    >
-      {importLoading ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <Upload className="h-4 w-4" />
-      )}
-      Generate Preview
-    </button>
-  </div>
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Excel File (.xlsx)</label>
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls"
+                          onChange={(e) => setExamExcelFile(e.target.files?.[0] || null)}
+                          className="block w-full text-xs text-slate-400 file:mr-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2.5 file:text-white file:font-bold file:cursor-pointer"
+                        />
+                      </div>
+                    </div>
 
-  {importMessage && (
-    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-4 text-sm text-indigo-300">
-      {importMessage}
-    </div>
-  )}
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={handlePreviewExamExcel}
+                        disabled={!selectedExamId || !examExcelFile || importLoading}
+                        className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                      >
+                        {importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                        Preview Seating Excel
+                      </button>
+                    </div>
 
-  {curriculumPreview && (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          {
-            label: "Total Rows",
-            value: curriculumPreview.summary.totalRows,
-            color: "text-white",
-          },
-          {
-            label: "Valid",
-            value: curriculumPreview.summary.valid,
-            color: "text-emerald-400",
-          },
-          {
-            label: "Duplicates",
-            value: curriculumPreview.summary.duplicates,
-            color: "text-amber-400",
-          },
-          {
-            label: "Invalid",
-            value: curriculumPreview.summary.invalid,
-            color: "text-rose-400",
-          },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl bg-[#131828] border border-white/8 p-4"
-          >
-            <p className="text-xs text-slate-400">{item.label}</p>
-            <p className={`text-2xl font-bold mt-1 ${item.color}`}>
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
+                    {examImportStatus && (
+                      <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
+                        {examImportStatus}
+                      </div>
+                    )}
 
-      <div className="overflow-x-auto rounded-xl border border-white/8">
-        <table className="w-full min-w-[700px] text-left text-xs">
-          <thead className="bg-[#131828] text-slate-400">
-            <tr>
-              <th className="p-3">Row</th>
-              <th className="p-3">Course</th>
-              <th className="p-3">Semester</th>
-              <th className="p-3">Code</th>
-              <th className="p-3">Subject</th>
-              <th className="p-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {curriculumPreview.rows.map((row) => (
-              <tr key={row.rowNumber}>
-                <td className="p-3 text-slate-400">{row.rowNumber}</td>
-                <td className="p-3 text-slate-300">{row.course}</td>
-                <td className="p-3 text-slate-300">{row.semester}</td>
-                <td className="p-3 text-slate-300">{row.code || "—"}</td>
-                <td className="p-3 text-white">
-                  <div>{row.name || "—"}</div>
-                  {row.message && (
-                    <p className="text-rose-400 mt-1">{row.message}</p>
-                  )}
-                </td>
-                <td className="p-3">
-                  <Badge
-                    className={
-                      row.status === "VALID"
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                        : row.status === "DUPLICATE"
-                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                        : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                    }
-                  >
-                    {row.status}
-                  </Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    {examExcelPreview && (
+                      <div className="space-y-4 pt-4 border-t border-white/6">
+                        <div className="flex flex-wrap gap-4 text-xs font-mono">
+                          <span>Total Rows: <strong>{examExcelPreview.totalRows}</strong></span>
+                          <span className="text-emerald-400">Valid: <strong>{examExcelPreview.validRows}</strong></span>
+                          <span className="text-amber-400">Duplicates: <strong>{examExcelPreview.duplicateRows || 0}</strong></span>
+                          <span className="text-rose-400">Invalid: <strong>{examExcelPreview.invalidRows || 0}</strong></span>
+                          <span className="text-rose-400">Errors/Conflicts: <strong>{(examExcelPreview.errors || []).length}</strong></span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleImportExamExcel}
+                          disabled={importLoading || !examExcelPreview || examExcelPreview.validRows === 0}
+                          className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          Confirm &amp; Import Seating Records ({examExcelPreview.validRows})
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
-      <button
-        type="button"
-        onClick={handleCurriculumConfirm}
-        disabled={
-          importLoading || curriculumPreview.summary.valid === 0
-        }
-        className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
-      >
-        {importLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <CheckCircle2 className="h-4 w-4" />
-        )}
-        Confirm Import ({curriculumPreview.summary.valid})
-      </button>
-    </div>
-  )}
-</div>
-
+                  {/* Exam List table */}
+                  <div className="glass-light rounded-2xl border border-white/8 overflow-hidden">
+                    <div className="p-6 border-b border-white/6">
+                      <h2 className="text-base font-bold text-white">Existing Exam Sessions</h2>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[700px]">
+                        <thead className="bg-[#131828] text-slate-400">
+                          <tr>
+                            <th className="p-4">Title</th>
+                            <th className="p-4">Date</th>
+                            <th className="p-4">Shift</th>
+                            <th className="p-4">Seatings Count</th>
+                            <th className="p-4">Status</th>
+                            <th className="p-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {examsList.map((ex: any) => (
+                            <tr key={ex.id} className="hover:bg-white/[0.02]">
+                              <td className="p-4 font-bold text-white">{ex.title}</td>
+                              <td className="p-4 text-slate-300">{new Date(ex.examDate).toLocaleDateString()}</td>
+                              <td className="p-4 text-slate-300">{ex.shift || "Morning"}</td>
+                              <td className="p-4 font-mono text-indigo-400">{ex._count?.seatings || 0}</td>
+                              <td className="p-4">
+                                <Badge className={ex.isPublished ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-amber-500/15 text-amber-300 border-amber-500/30"}>
+                                  {ex.isPublished ? "Published" : "Draft"}
+                                </Badge>
+                              </td>
+                              <td className="p-4 text-right">
+                                <button
+                                  onClick={() => handleTogglePublishExam(ex.id, ex.isPublished)}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                    ex.isPublished
+                                      ? "bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20"
+                                      : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20"
+                                  }`}
+                                >
+                                  {ex.isPublished ? "Unpublish" : "Publish to Students"}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* TAB 3: RESOURCE MODERATION */}
+              {/* TAB 4: ANNOUNCEMENTS MANAGEMENT */}
+              {activeTab === "announcements" && (
+                <div className="space-y-10 animate-in fade-in duration-200">
+                  <div className="glass-light rounded-2xl p-6 sm:p-8 border border-white/8 space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="h-11 w-11 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+                        <Megaphone className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-bold text-white">Create University Announcement</h2>
+                        <p className="text-xs text-slate-400">Post notices to the live student portal.</p>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleCreateAnnouncement} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Announcement Title</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. End-Term Examination Seating Plan Released"
+                          value={annTitle}
+                          onChange={(e) => setAnnTitle(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                          required
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Description / Content</label>
+                        <textarea
+                          rows={3}
+                          placeholder="Detailed announcement description..."
+                          value={annDesc}
+                          onChange={(e) => setAnnDesc(e.target.value)}
+                          className="w-full bg-[#131828] border border-white/10 rounded-xl p-4 text-xs text-white"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Category</label>
+                        <input
+                          type="text"
+                          value={annCategory}
+                          onChange={(e) => setAnnCategory(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Priority</label>
+                        <select
+                          value={annPriority}
+                          onChange={(e) => setAnnPriority(e.target.value as any)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        >
+                          <option value="NORMAL">NORMAL</option>
+                          <option value="URGENT">URGENT</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Optional Link</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. /exam-seating"
+                          value={annLink}
+                          onChange={(e) => setAnnLink(e.target.value)}
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3 pt-6">
+                        <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={annPublished}
+                            onChange={(e) => setAnnPublished(e.target.checked)}
+                            className="rounded bg-[#131828] border-white/20 h-4 w-4 text-indigo-600"
+                          />
+                          Publish immediately
+                        </label>
+                      </div>
+
+                      <div className="sm:col-span-2 pt-2">
+                        <button
+                          type="submit"
+                          disabled={actionLoading}
+                          className="h-11 px-6 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Post Announcement
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Announcements table */}
+                  <div className="glass-light rounded-2xl border border-white/8 overflow-hidden">
+                    <div className="p-6 border-b border-white/6">
+                      <h2 className="text-base font-bold text-white">All Announcements</h2>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[700px]">
+                        <thead className="bg-[#131828] text-slate-400">
+                          <tr>
+                            <th className="p-4">Title</th>
+                            <th className="p-4">Category</th>
+                            <th className="p-4">Priority</th>
+                            <th className="p-4">Status</th>
+                            <th className="p-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {announcementsList.map((ann) => (
+                            <tr key={ann.id} className="hover:bg-white/[0.02]">
+                              <td className="p-4">
+                                <p className="font-bold text-white">{ann.title}</p>
+                                <p className="text-slate-400 truncate max-w-md">{ann.description}</p>
+                              </td>
+                              <td className="p-4 text-slate-300">{ann.category}</td>
+                              <td className="p-4">
+                                <Badge className={ann.priority === "URGENT" ? "bg-rose-500/15 text-rose-300 border-rose-500/30" : "bg-indigo-500/10 text-indigo-300 border-indigo-500/20"}>
+                                  {ann.priority}
+                                </Badge>
+                              </td>
+                              <td className="p-4">
+                                <Badge className={ann.published ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-amber-500/15 text-amber-300 border-amber-500/30"}>
+                                  {ann.published ? "Published" : "Draft"}
+                                </Badge>
+                              </td>
+                              <td className="p-4 text-right space-x-2">
+                                <button
+                                  onClick={() => handleTogglePublishAnnouncement(ann.id, ann.published)}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-200 transition-colors cursor-pointer border border-white/10"
+                                >
+                                  {ann.published ? "Unpublish" : "Publish"}
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteAnnouncement(ann.id)}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer border border-rose-500/20"
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 5: RESOURCE MODERATION */}
               {activeTab === "resources" && (
                 <div className="glass-light rounded-2xl border border-white/8 overflow-hidden animate-in fade-in duration-200">
                   <div className="p-6 border-b border-white/6 flex items-center justify-between">
@@ -705,9 +914,7 @@ const handleCurriculumConfirm = async () => {
                 </div>
               )}
 
-
-
-              {/* TAB 4: USER MANAGEMENT */}
+              {/* TAB 6: USER MANAGEMENT */}
               {activeTab === "users" && (
                 <div className="glass-light rounded-2xl border border-white/8 overflow-hidden animate-in fade-in duration-200">
                   <div className="p-6 border-b border-white/6 flex items-center justify-between">

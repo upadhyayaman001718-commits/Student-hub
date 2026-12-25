@@ -17,6 +17,8 @@ import stats from "@/features/browse/data/stats";
 import { programs } from "@/shared/data/programs";
 import HomeHero from "@/shared/components/home/HomeHero";
 import RecentlyUploadedSection from "@/shared/components/home/RecentlyUploadedSection";
+import ExamSeatFinder from "@/shared/components/home/ExamSeatFinder";
+import ImportantUpdates from "@/shared/components/home/ImportantUpdates";
 import { getResources, Resource } from "@/lib/api";
 
 
@@ -90,6 +92,18 @@ export default async function Home() {
           HERO — full viewport width, content centered
       ══════════════════════════════════════════════ */}
       <HomeHero resources={resources} />
+
+      {/* ══════════════════════════════════════════════
+          EXAM SEAT FINDER & IMPORTANT UPDATES (HOME INTEGRATION)
+      ══════════════════════════════════════════════ */}
+      <section className="py-12 md:py-16 border-b border-white/[0.06] bg-[#0A0D18]/60">
+        <Container>
+          <div className="space-y-8">
+            <ExamSeatFinder />
+            <ImportantUpdates />
+          </div>
+        </Container>
+      </section>
 
       {/* ══════════════════════════════════════════════
           STATS STRIP
