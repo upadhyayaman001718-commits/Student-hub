@@ -300,28 +300,37 @@ export class ExamSeatingService {
     let importedCount = 0;
     let skippedCount = parseResult.duplicateRows + parseResult.invalidRows;
 
-    await prisma.$transaction(async (tx) => {
-      const dataToCreate = validItems.map((r) => ({
-        examId,
-        admissionNo: r.admissionNo,
-        enrollmentNo: r.enrollmentNo,
-        studentName: r.studentName,
-        program: r.program,
-        semester: r.semester,
-        section: r.section,
-        subjectCode: r.subjectCode,
-        roomNo: r.roomNo,
-        seatNo: r.seatNo,
-      }));
+    await prisma.$transaction(
+      async (tx) => {
+        const batchSize = 1000;
+        for (let i = 0; i < validItems.length; i += batchSize) {
+          const batch = validItems.slice(i, i + batchSize).map((r) => ({
+            examId,
+            admissionNo: r.admissionNo,
+            enrollmentNo: r.enrollmentNo,
+            studentName: r.studentName,
+            program: r.program,
+            semester: r.semester,
+            section: r.section,
+            subjectCode: r.subjectCode,
+            roomNo: r.roomNo,
+            seatNo: r.seatNo,
+          }));
 
-      if (dataToCreate.length > 0) {
-        const result = await tx.examSeating.createMany({
-          data: dataToCreate,
-          skipDuplicates: true,
-        });
-        importedCount = result.count;
+          if (batch.length > 0) {
+            const result = await tx.examSeating.createMany({
+              data: batch,
+              skipDuplicates: true,
+            });
+            importedCount += result.count;
+          }
+        }
+      },
+      {
+        maxWait: 10000,
+        timeout: 30000,
       }
-    });
+    );
 
     return {
       importedCount,
