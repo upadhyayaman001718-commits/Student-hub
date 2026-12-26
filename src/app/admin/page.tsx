@@ -59,6 +59,21 @@ export default function AdminDashboardPage() {
   const [subjectsList, setSubjectsList] = useState<any[]>([]);
   const [allResources, setAllResources] = useState<any[]>([]);
 
+  // Each academic catalog section expands independently.
+  const [expandedSections, setExpandedSections] = useState({
+    programs: false,
+    courses: false,
+    semesters: false,
+    subjects: false,
+  });
+
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections((previous) => ({
+      ...previous,
+      [section]: !previous[section],
+    }));
+  };
+
   // Exam Seating Admin States
   const [examsList, setExamsList] = useState<any[]>([]);
   const [newExamTitle, setNewExamTitle] = useState("");
@@ -108,6 +123,64 @@ export default function AdminDashboardPage() {
 
   const [importLoading, setImportLoading] = useState(false);
   const [importMessage, setImportMessage] = useState("");
+
+  // Sort display data without changing the underlying API data or dropdown options.
+  const sortedPrograms = [...programsList].sort((a, b) =>
+    (a.name || "").localeCompare(b.name || "", undefined, {
+      sensitivity: "base",
+      numeric: true,
+    })
+  );
+
+  const sortedCourses = [...coursesList].sort((a, b) => {
+    const programComparison = (a.program?.name || "").localeCompare(
+      b.program?.name || "",
+      undefined,
+      { sensitivity: "base", numeric: true }
+    );
+
+    return (
+      programComparison ||
+      (a.name || "").localeCompare(b.name || "", undefined, {
+        sensitivity: "base",
+        numeric: true,
+      })
+    );
+  });
+
+  const sortedSemesters = [...semestersList].sort((a, b) => {
+    const courseComparison = (a.course?.name || "").localeCompare(
+      b.course?.name || "",
+      undefined,
+      { sensitivity: "base", numeric: true }
+    );
+
+    return courseComparison || Number(a.number) - Number(b.number);
+  });
+
+  const getSubjectProgramName = (subject: any) => {
+    const courseId = subject.semester?.courseId;
+    const course = coursesList.find(
+      (item: any) => Number(item.id) === Number(courseId)
+    );
+    return course?.program?.name || "";
+  };
+
+  const sortedSubjects = [...subjectsList].sort((a, b) => {
+    const programComparison = getSubjectProgramName(a).localeCompare(
+      getSubjectProgramName(b),
+      undefined,
+      { sensitivity: "base", numeric: true }
+    );
+
+    return (
+      programComparison ||
+      (a.name || "").localeCompare(b.name || "", undefined, {
+        sensitivity: "base",
+        numeric: true,
+      })
+    );
+  });
 
   const fetchData = async () => {
     try {
@@ -584,7 +657,7 @@ export default function AdminDashboardPage() {
                     </form>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/6">
-                      {programsList.map((prog: any) => (
+                      {sortedPrograms.slice(0, expandedSections.programs ? sortedPrograms.length : 8).map((prog: any) => (
                         <div key={prog.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
                           <div>
                             <p className="text-sm font-bold text-white">{prog.name}</p>
@@ -600,7 +673,23 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+                    {sortedPrograms.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("programs")}
+                        aria-expanded={expandedSections.programs}
+                        className="flex items-center justify-center gap-2 mx-auto mt-4 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+                      >
+                        {expandedSections.programs ? "Show less" : `Show all ${sortedPrograms.length}`}
+                        <ArrowUpRight
+                          className={`h-4 w-4 transition-transform ${
+                            expandedSections.programs ? "-rotate-45" : "rotate-45"
+                          }`}
+                        />
+                      </button>
+                    )}
                   </div>
+
 
                   {/* Create / Manage Courses */}
                   <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
@@ -644,7 +733,7 @@ export default function AdminDashboardPage() {
                     </form>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/6">
-                      {coursesList.map((course: any) => (
+                      {sortedCourses.slice(0, expandedSections.courses ? sortedCourses.length : 8).map((course: any) => (
                         <div key={course.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
                           <div>
                             <p className="text-sm font-bold text-white">{course.name}</p>
@@ -663,7 +752,23 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+                    {sortedCourses.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("courses")}
+                        aria-expanded={expandedSections.courses}
+                        className="flex items-center justify-center gap-2 mx-auto mt-4 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+                      >
+                        {expandedSections.courses ? "Show less" : `Show all ${sortedCourses.length}`}
+                        <ArrowUpRight
+                          className={`h-4 w-4 transition-transform ${
+                            expandedSections.courses ? "-rotate-45" : "rotate-45"
+                          }`}
+                        />
+                      </button>
+                    )}
                   </div>
+
 
                   {/* Manage Semesters */}
                   <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
@@ -715,7 +820,7 @@ export default function AdminDashboardPage() {
                     </form>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/6">
-                      {semestersList.map((sem: any) => (
+                      {sortedSemesters.slice(0, expandedSections.semesters ? sortedSemesters.length : 8).map((sem: any) => (
                         <div key={sem.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
                           <div>
                             <p className="text-sm font-bold text-white">Semester {sem.number}</p>
@@ -731,7 +836,23 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+                    {sortedSemesters.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("semesters")}
+                        aria-expanded={expandedSections.semesters}
+                        className="flex items-center justify-center gap-2 mx-auto mt-4 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+                      >
+                        {expandedSections.semesters ? "Show less" : `Show all ${sortedSemesters.length}`}
+                        <ArrowUpRight
+                          className={`h-4 w-4 transition-transform ${
+                            expandedSections.semesters ? "-rotate-45" : "rotate-45"
+                          }`}
+                        />
+                      </button>
+                    )}
                   </div>
+
 
                   {/* Manage Subjects */}
                   <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
@@ -809,7 +930,7 @@ export default function AdminDashboardPage() {
                     </form>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/6">
-                      {subjectsList.map((sub: any) => (
+                      {sortedSubjects.slice(0, expandedSections.subjects ? sortedSubjects.length : 8).map((sub: any) => (
                         <div key={sub.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
                           <div>
                             <p className="text-sm font-bold text-white">{sub.name}</p>
@@ -826,7 +947,23 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+                    {sortedSubjects.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("subjects")}
+                        aria-expanded={expandedSections.subjects}
+                        className="flex items-center justify-center gap-2 mx-auto mt-4 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+                      >
+                        {expandedSections.subjects ? "Show less" : `Show all ${sortedSubjects.length}`}
+                        <ArrowUpRight
+                          className={`h-4 w-4 transition-transform ${
+                            expandedSections.subjects ? "-rotate-45" : "rotate-45"
+                          }`}
+                        />
+                      </button>
+                    )}
                   </div>
+
 
                   {/* Bulk Upload Curriculum (PDF / Excel) */}
                   <div className="glass-light rounded-2xl p-6 sm:p-8 border border-white/8 space-y-6">

@@ -1,39 +1,47 @@
 import { getResources } from "@/lib/api";
-import { programs } from "@/shared/data/programs";
-import { Resource } from "@/shared/data/resources";
+import type { Resource } from "@/shared/data/resources";
 import CourseResourcesClient from "@/shared/components/programs/CourseResourcesClient";
 
-interface CoursePageProps {
-  params: Promise<{
-    slug: string;
-  }>;
+interface Course {
+  id: number;
+  name: string;
+  slug: string;
+  program?: { name: string } | null;
 }
+interface Program {
+  id: number;
+  name: string;
+  slug: string;
+  courses: Course[];
+}
+interface CoursePageProps { params: Promise<{ slug: string }> }
 
 export default async function CoursePage({ params }: CoursePageProps) {
-  // Unwrap Next.js async params
   const { slug } = await params;
-
-  // Fetch all resources from backend API on the server
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
   let resources: Resource[] = [];
+  let programs: Program[] = [];
+
   try {
-    const response = await getResources();
-    resources = response?.data || [];
+    const [resourceResponse, programResponse] = await Promise.all([
+      getResources(),
+      fetch(`${API_URL}/api/academic/programs`, { cache: "no-store" }),
+    ]);
+    resources = resourceResponse?.data ?? [];
+    if (programResponse.ok) {
+      const result = await programResponse.json();
+      programs = result?.data ?? [];
+    }
   } catch (error) {
-    console.error("Failed to fetch resources:", error);
-    resources = [];
+    console.error("Failed to load course resources:", error);
   }
 
-  // Find program metadata matching the slug
-  const programObj = programs.find((p) => p.slug === slug);
-  const courseName = programObj ? programObj.course : slug.replace(/-/g, " ");
-  const programName = programObj ? programObj.program : "B.Tech";
+  const course = programs.flatMap((program) =>
+    (program.courses ?? []).map((item) => ({ ...item, programName: program.name }))
+  ).find((item) => item.slug === slug);
 
-  return (
-    <CourseResourcesClient
-      slug={slug}
-      courseName={courseName}
-      programName={programName}
-      resources={resources}
-    />
-  );
+  const courseName = course?.name ?? slug.replace(/-/g, " ");
+  const programName = course?.programName ?? "Programme";
+
+  return <CourseResourcesClient slug={slug} courseName={courseName} programName={programName} resources={resources} />;
 }

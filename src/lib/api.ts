@@ -325,3 +325,5 @@ export const deleteAnnouncement = async (id: number) => {
   });
   return handleResponse<{ success: boolean; message: string }>(res);
 };
+
+
