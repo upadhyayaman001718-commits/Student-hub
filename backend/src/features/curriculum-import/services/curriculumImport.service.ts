@@ -1,5 +1,6 @@
 
 import ExcelJS from "exceljs";
+import pdfParse from "pdf-parse";
 import { Readable } from "stream";
 import prisma from "../../../lib/prisma";
 

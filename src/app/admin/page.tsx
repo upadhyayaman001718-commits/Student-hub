@@ -18,6 +18,12 @@ import {
   getCourses,
   createCourse,
   deleteCourse,
+  getSemesters,
+  createSemester,
+  deleteSemester,
+  getSubjects,
+  createSubject,
+  deleteSubject,
   previewCurriculumImport,
   confirmCurriculumImport,
   getAdminExams,
@@ -49,6 +55,8 @@ export default function AdminDashboardPage() {
   const [usersList, setUsersList] = useState<any[]>([]);
   const [programsList, setProgramsList] = useState<any[]>([]);
   const [coursesList, setCoursesList] = useState<any[]>([]);
+  const [semestersList, setSemestersList] = useState<any[]>([]);
+  const [subjectsList, setSubjectsList] = useState<any[]>([]);
   const [allResources, setAllResources] = useState<any[]>([]);
 
   // Exam Seating Admin States
@@ -81,6 +89,19 @@ export default function AdminDashboardPage() {
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseSlug, setNewCourseSlug] = useState("");
   const [newCourseProgId, setNewCourseProgId] = useState("");
+
+  // Semester form states
+  const [newSemNumber, setNewSemNumber] = useState("");
+  const [newSemProgId, setNewSemProgId] = useState("");
+  const [newSemCourseId, setNewSemCourseId] = useState("");
+
+  // Subject form states
+  const [newSubName, setNewSubName] = useState("");
+  const [newSubCode, setNewSubCode] = useState("");
+  const [newSubProgId, setNewSubProgId] = useState("");
+  const [newSubCourseId, setNewSubCourseId] = useState("");
+  const [newSubSemId, setNewSubSemId] = useState("");
+
   const [actionLoading, setActionLoading] = useState(false);
   const [curriculumFile, setCurriculumFile] = useState<File | null>(null);
   const [curriculumPreview, setCurriculumPreview] = useState<CurriculumPreviewResult | null>(null);
@@ -92,11 +113,13 @@ export default function AdminDashboardPage() {
     try {
       setLoading(true);
       setError(null);
-      const [statsRes, usersRes, progsRes, coursesRes, examsRes, annsRes] = await Promise.all([
+      const [statsRes, usersRes, progsRes, coursesRes, semsRes, subsRes, examsRes, annsRes] = await Promise.all([
         getAdminStats(),
         getAdminUsers().catch(() => ({ success: true, data: [] })),
         getPrograms(),
         getCourses(),
+        getSemesters().catch(() => ({ success: true, data: [] })),
+        getSubjects().catch(() => ({ success: true, data: [] })),
         getAdminExams().catch(() => ({ success: true, data: [] })),
         getAdminAnnouncements().catch(() => ({ success: true, data: [] })),
       ]);
@@ -108,6 +131,8 @@ export default function AdminDashboardPage() {
       if (usersRes.success && usersRes.data) setUsersList(usersRes.data);
       if (progsRes.success && progsRes.data) setProgramsList(progsRes.data);
       if (coursesRes.success && coursesRes.data) setCoursesList(coursesRes.data);
+      if (semsRes.success && semsRes.data) setSemestersList(semsRes.data);
+      if (subsRes.success && subsRes.data) setSubjectsList(subsRes.data);
       if (examsRes.success && examsRes.data) setExamsList(examsRes.data);
       if (annsRes.success && annsRes.data) setAnnouncementsList(annsRes.data);
     } catch (err: any) {
@@ -289,6 +314,68 @@ export default function AdminDashboardPage() {
       fetchData();
     } catch (err: any) {
       alert(err?.message || "Failed to delete course");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCreateSemester = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSemNumber || !newSemCourseId) return;
+    try {
+      setActionLoading(true);
+      await createSemester({ number: Number(newSemNumber), courseId: Number(newSemCourseId) });
+      setNewSemNumber("");
+      setNewSemCourseId("");
+      setNewSemProgId("");
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to create semester");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteSemester = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this semester?")) return;
+    try {
+      setActionLoading(true);
+      await deleteSemester(id);
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to delete semester");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCreateSubject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubName || !newSubSemId) return;
+    try {
+      setActionLoading(true);
+      await createSubject({ name: newSubName, code: newSubCode || undefined, semesterId: Number(newSubSemId) });
+      setNewSubName("");
+      setNewSubCode("");
+      setNewSubSemId("");
+      setNewSubCourseId("");
+      setNewSubProgId("");
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to create subject");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteSubject = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this subject?")) return;
+    try {
+      setActionLoading(true);
+      await deleteSubject(id);
+      fetchData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to delete subject");
     } finally {
       setActionLoading(false);
     }
@@ -513,6 +600,346 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+                  </div>
+
+                  {/* Create / Manage Courses */}
+                  <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
+                    <h2 className="text-base font-bold text-white">Manage Courses / Branches</h2>
+                    <form onSubmit={handleCreateCourse} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                      <select
+                        value={newCourseProgId}
+                        onChange={(e) => setNewCourseProgId(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Select Programme --</option>
+                        {programsList.map((prog: any) => (
+                          <option key={prog.id} value={prog.id}>{prog.name}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Course Name (e.g. Computer Science)"
+                        value={newCourseName}
+                        onChange={(e) => setNewCourseName(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      />
+                      <input
+                        type="text"
+                        placeholder="Slug (e.g. computer-science)"
+                        value={newCourseSlug}
+                        onChange={(e) => setNewCourseSlug(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={actionLoading}
+                        className="h-11 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add Course
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/6">
+                      {coursesList.map((course: any) => (
+                        <div key={course.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-bold text-white">{course.name}</p>
+                            <span className="label-mono text-slate-500">{course.slug}</span>
+                            {course.program && (
+                              <p className="text-[11px] text-indigo-400 mt-1">Programme: {course.program.name}</p>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => handleDeleteCourse(course.id)}
+                            className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                            title="Delete course"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Manage Semesters */}
+                  <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
+                    <h2 className="text-base font-bold text-white">Manage Semesters</h2>
+                    <form onSubmit={handleCreateSemester} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                      <select
+                        value={newSemProgId}
+                        onChange={(e) => {
+                          setNewSemProgId(e.target.value);
+                          setNewSemCourseId("");
+                        }}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Select Programme --</option>
+                        {programsList.map((prog: any) => (
+                          <option key={prog.id} value={prog.id}>{prog.name}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={newSemCourseId}
+                        onChange={(e) => setNewSemCourseId(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Select Course --</option>
+                        {coursesList
+                          .filter((c: any) => !newSemProgId || c.programId === Number(newSemProgId))
+                          .map((course: any) => (
+                            <option key={course.id} value={course.id}>{course.name}</option>
+                          ))}
+                      </select>
+                      <input
+                        type="number"
+                        placeholder="Semester Number (e.g. 3)"
+                        value={newSemNumber}
+                        onChange={(e) => setNewSemNumber(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={actionLoading}
+                        className="h-11 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add Semester
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/6">
+                      {semestersList.map((sem: any) => (
+                        <div key={sem.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-bold text-white">Semester {sem.number}</p>
+                            <p className="text-[11px] text-indigo-400 mt-1">Course: {sem.course?.name || "N/A"}</p>
+                          </div>
+                          <button
+                            onClick={() => handleDeleteSemester(sem.id)}
+                            className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                            title="Delete semester"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Manage Subjects */}
+                  <div className="glass-light rounded-2xl p-6 border border-white/8 space-y-6">
+                    <h2 className="text-base font-bold text-white">Manage Subjects</h2>
+                    <form onSubmit={handleCreateSubject} className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                      <select
+                        value={newSubProgId}
+                        onChange={(e) => {
+                          setNewSubProgId(e.target.value);
+                          setNewSubCourseId("");
+                          setNewSubSemId("");
+                        }}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Programme --</option>
+                        {programsList.map((prog: any) => (
+                          <option key={prog.id} value={prog.id}>{prog.name}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={newSubCourseId}
+                        onChange={(e) => {
+                          setNewSubCourseId(e.target.value);
+                          setNewSubSemId("");
+                        }}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Course --</option>
+                        {coursesList
+                          .filter((c: any) => !newSubProgId || c.programId === Number(newSubProgId))
+                          .map((course: any) => (
+                            <option key={course.id} value={course.id}>{course.name}</option>
+                          ))}
+                      </select>
+                      <select
+                        value={newSubSemId}
+                        onChange={(e) => setNewSubSemId(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      >
+                        <option value="">-- Semester --</option>
+                        {semestersList
+                          .filter((s: any) => !newSubCourseId || s.courseId === Number(newSubCourseId))
+                          .map((sem: any) => (
+                            <option key={sem.id} value={sem.id}>Sem {sem.number} ({sem.course?.name})</option>
+                          ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Subject Name (e.g. Data Structures)"
+                        value={newSubName}
+                        onChange={(e) => setNewSubName(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        required
+                      />
+                      <input
+                        type="text"
+                        placeholder="Code (optional, e.g. CS201)"
+                        value={newSubCode}
+                        onChange={(e) => setNewSubCode(e.target.value)}
+                        className="h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                      />
+                      <div className="sm:col-span-5 flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={actionLoading}
+                          className="h-11 px-6 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Add Subject
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/6">
+                      {subjectsList.map((sub: any) => (
+                        <div key={sub.id} className="rounded-xl border border-white/8 bg-[#131828] p-4 flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-bold text-white">{sub.name}</p>
+                            {sub.code && <span className="label-mono text-indigo-400 font-bold">{sub.code}</span>}
+                            <p className="text-[11px] text-slate-400 mt-1">Sem {sub.semester?.number} — {sub.semester?.course?.name}</p>
+                          </div>
+                          <button
+                            onClick={() => handleDeleteSubject(sub.id)}
+                            className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                            title="Delete subject"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bulk Upload Curriculum (PDF / Excel) */}
+                  <div className="glass-light rounded-2xl p-6 sm:p-8 border border-white/8 space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="h-11 w-11 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                        <FileSpreadsheet className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-bold text-white">Bulk Upload Curriculum (PDF / Excel / CSV)</h2>
+                        <p className="text-xs text-slate-400">Upload official university curriculum files to automatically extract and preview semester-wise subject catalogs.</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Select Programme (Optional Filter)</label>
+                        <select
+                          className="w-full h-11 bg-[#131828] border border-white/10 rounded-xl px-4 text-xs text-white"
+                        >
+                          <option value="">-- All Programmes --</option>
+                          {programsList.map((prog: any) => (
+                            <option key={prog.id} value={prog.name}>{prog.name}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-slate-400 mb-1">Curriculum File (.xlsx, .xls, .csv, .pdf)</label>
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls,.csv,.pdf"
+                          onChange={(e) => setCurriculumFile(e.target.files?.[0] || null)}
+                          className="block w-full text-xs text-slate-400 file:mr-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2.5 file:text-white file:font-bold file:cursor-pointer"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={handleCurriculumPreview}
+                        disabled={!curriculumFile || importLoading}
+                        className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                      >
+                        {importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                        Preview Curriculum Import
+                      </button>
+                    </div>
+
+                    {importMessage && (
+                      <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
+                        {importMessage}
+                      </div>
+                    )}
+
+                    {curriculumPreview && (
+                      <div className="space-y-4 pt-4 border-t border-white/6">
+                        <div className="flex flex-wrap gap-4 text-xs font-mono">
+                          <span>Total Rows: <strong>{curriculumPreview.summary.totalRows}</strong></span>
+                          <span className="text-emerald-400">Valid: <strong>{curriculumPreview.summary.valid}</strong></span>
+                          <span className="text-amber-400">Duplicates: <strong>{curriculumPreview.summary.duplicates}</strong></span>
+                          <span className="text-rose-400">Invalid: <strong>{curriculumPreview.summary.invalid}</strong></span>
+                        </div>
+
+                        <div className="max-h-64 overflow-y-auto rounded-xl border border-white/8 bg-[#131828] p-4">
+                          <table className="w-full text-left text-xs">
+                            <thead className="text-slate-400 border-b border-white/10">
+                              <tr>
+                                <th className="pb-2">Row</th>
+                                <th className="pb-2">Program</th>
+                                <th className="pb-2">Course</th>
+                                <th className="pb-2">Sem</th>
+                                <th className="pb-2">Code</th>
+                                <th className="pb-2">Subject Name</th>
+                                <th className="pb-2">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                              {curriculumPreview.rows.map((r, idx) => (
+                                <tr key={idx} className="hover:bg-white/[0.02]">
+                                  <td className="py-2 font-mono text-slate-500">{r.rowNumber}</td>
+                                  <td className="py-2 text-slate-300">{r.program}</td>
+                                  <td className="py-2 text-slate-300">{r.course}</td>
+                                  <td className="py-2 text-indigo-300">Sem {r.semester}</td>
+                                  <td className="py-2 font-mono text-indigo-400">{r.code || "—"}</td>
+                                  <td className="py-2 font-bold text-white">{r.name}</td>
+                                  <td className="py-2">
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                                      r.status === "VALID" ? "bg-emerald-500/15 text-emerald-300" :
+                                      r.status === "DUPLICATE" ? "bg-amber-500/15 text-amber-300" :
+                                      "bg-rose-500/15 text-rose-300"
+                                    }`}>
+                                      {r.status}
+                                    </span>
+                                    {r.message && <p className="text-[10px] text-slate-400 mt-0.5">{r.message}</p>}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleCurriculumConfirm}
+                          disabled={importLoading || curriculumPreview.summary.valid === 0}
+                          className="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          Confirm &amp; Import Curriculum ({curriculumPreview.summary.valid} valid subjects)
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

@@ -14,7 +14,7 @@ export const previewCurriculum = async (
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Please upload an Excel or CSV file.",
+        message: "Please upload an Excel, CSV, or PDF curriculum file.",
       });
     }
 

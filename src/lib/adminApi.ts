@@ -98,6 +98,56 @@ export const deleteCourse = async (id: number) => {
   return handleResponse<{ success: boolean; data: any }>(response);
 };
 
+export const getSemesters = async (courseId?: number) => {
+  const url = courseId ? `${API_URL}/api/academic/semesters?courseId=${courseId}` : `${API_URL}/api/academic/semesters`;
+  const response = await fetch(url);
+  return handleResponse<{ success: boolean; data: any[] }>(response);
+};
+
+export const createSemester = async (data: { number: number; courseId: number }) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const response = await fetch(`${API_URL}/api/academic/semesters`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
+  return handleResponse<{ success: boolean; data: any }>(response);
+};
+
+export const deleteSemester = async (id: number) => {
+  const headers = getAuthHeaders();
+  const response = await fetch(`${API_URL}/api/academic/semesters/${id}`, {
+    method: "DELETE",
+    headers,
+  });
+  return handleResponse<{ success: boolean; data: any }>(response);
+};
+
+export const getSubjects = async (semesterId?: number) => {
+  const url = semesterId ? `${API_URL}/api/academic/subjects?semesterId=${semesterId}` : `${API_URL}/api/academic/subjects`;
+  const response = await fetch(url);
+  return handleResponse<{ success: boolean; data: any[] }>(response);
+};
+
+export const createSubject = async (data: { name: string; code?: string; semesterId: number }) => {
+  const headers = { ...getAuthHeaders(), "Content-Type": "application/json" };
+  const response = await fetch(`${API_URL}/api/academic/subjects`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(data),
+  });
+  return handleResponse<{ success: boolean; data: any }>(response);
+};
+
+export const deleteSubject = async (id: number) => {
+  const headers = getAuthHeaders();
+  const response = await fetch(`${API_URL}/api/academic/subjects/${id}`, {
+    method: "DELETE",
+    headers,
+  });
+  return handleResponse<{ success: boolean; data: any }>(response);
+};
+
 
 export interface CurriculumPreviewRow {
   rowNumber: number;
