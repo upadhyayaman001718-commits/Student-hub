@@ -79,8 +79,9 @@ model Resource {
   fileName     String?
   s3Key        String
   fileType     String?
-  userId       Int
-  user         User    @relation(fields: [userId], references: [id])
+ userId          Int?
+user            User?   @relation(fields: [userId], references: [id])
+contributorEmail String?
 
   subjectId  Int?
   subjectRef Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
